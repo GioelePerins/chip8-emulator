@@ -1,0 +1,19 @@
+# Compiled files
+*.exe
+*.o
+*.obj
+
+# Build directories
+build/
+bin/
+
+# IDE
+.vscode/
+
+# Debug files
+*.pdb
+*.ilk
+
+# Temporary files
+*.tmp
+*.log
