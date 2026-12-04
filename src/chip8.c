@@ -96,6 +96,25 @@ void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn) {
     chip8->PC = nnn;
 }
 
+void chip8_op_2nnn(Chip8 *chip8, uint16_t nnn) {
+    if (chip8->SP >= sizeof(chip8->stack) / sizeof(chip8->stack[0]))
+        return;
+    chip8->stack[chip8->SP] = chip8->PC;
+    chip8->SP++;
+    chip8->PC = nnn;
+
+}
+
+void chip8_op_00ee(Chip8 *chip8) {
+    if (chip8->SP == 0)
+        return;
+    
+    chip8->SP--;
+    chip8->PC = chip8->stack[chip8->SP];
+    chip8->stack[chip8->SP] = 0;
+
+}
+
 
 
 void chip8_decode(Chip8 *chip8, uint16_t opcode) {
@@ -124,8 +143,21 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
     }
     
     case 0x1:{
-        uint8_t nnn = (opcode & 0x0FFF);
+        uint16_t nnn = (opcode & 0x0FFF);
         chip8_op_1nnn(chip8, nnn);
+        break;
+    }
+
+    case 0x2: {
+        uint16_t nnn = (opcode & 0x0FFF);
+        chip8_op_2nnn(chip8, nnn);
+        break;
+    }
+
+    case 0x0: {
+        if (opcode == 0x00EE) {
+            chip8_op_00ee(chip8);
+        }
         break;
     }
 

@@ -28,6 +28,8 @@ uint16_t chip8_fetch(Chip8 *chip8);
 void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
 void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
 void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn);
+void chip8_op_2nnn(Chip8 *chip8, uint16_t nnn);
+void chip8_op_00ee(Chip8 *chip8);
 
 // Instruction decoding
 void chip8_decode(Chip8 *chip8, uint16_t opcode);

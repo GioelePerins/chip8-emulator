@@ -75,19 +75,44 @@ int main(void) {
     // printf("PC: 0x%03X\n", chip.PC);
 
 
-    int load = chip8_load_rom(&chip, "roms/cycle_test.ch8");
+    // int load = chip8_load_rom(&chip, "roms/cycle_test.ch8");
+
+    // if (load != 0) {
+    //     printf("Error loading ROM\n");
+    //     return 1;
+    // }
+
+    // for (int i = 0; i < 3; i++) {
+    //     chip8_cycle(&chip);
+    // }
+
+    // printf("V0: 0x%02X\n", chip.V[0]);
+    // printf("V1: 0x%02X\n", chip.V[1]);
+    // printf("PC: 0x%03X\n", chip.PC);
+
+
+    int load = chip8_load_rom(&chip, "roms/call_test.ch8");
 
     if (load != 0) {
         printf("Error loading ROM\n");
         return 1;
     }
 
-    for (int i = 0; i < 3; i++) {
+
+    chip.RAM[0x300] = 0x61;
+    chip.RAM[0x301] = 0x05;
+
+    chip.RAM[0x302] = 0x00;
+    chip.RAM[0x303] = 0xEE;
+
+    for (int i = 0; i < 4; i++) {
         chip8_cycle(&chip);
     }
 
     printf("V0: 0x%02X\n", chip.V[0]);
     printf("V1: 0x%02X\n", chip.V[1]);
     printf("PC: 0x%03X\n", chip.PC);
+    printf("SP: %u\n", chip.SP);
+
     return 0;
 }
