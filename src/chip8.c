@@ -83,3 +83,60 @@ uint16_t chip8_fetch(Chip8 *chip8) {
     chip8->PC += 2;
     return opcode;
 }
+
+void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    chip8->V[x] = nn;
+}
+
+void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    chip8->V[x] += nn;
+}
+
+void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn) {
+    chip8->PC = nnn;
+}
+
+
+
+void chip8_decode(Chip8 *chip8, uint16_t opcode) {
+
+    // uint8_t x = (opcode & 0x0F00) >> 8;
+    // uint8_t y = (opcode & 0x00F0) >> 4;
+    // uint8_t n = (opcode & 0x000F);
+    // uint8_t NN = (opcode & 0x00FF);
+    // uint8_t NNN = (opcode & 0x0FFF);
+
+    uint8_t type = (opcode & 0xF000) >> 12;
+
+    switch (type) {
+    case 0x6:{
+        uint8_t x = (opcode & 0x0F00) >> 8;
+        uint8_t nn = (opcode & 0x00FF);
+        chip8_op_6xnn(chip8, x, nn);
+        break;
+    }
+
+    case 0x7:{
+        uint8_t x = (opcode & 0x0F00) >> 8;
+        uint8_t nn = (opcode & 0x00FF);
+        chip8_op_7xnn(chip8, x, nn);
+        break;
+    }
+    
+    case 0x1:{
+        uint8_t nnn = (opcode & 0x0FFF);
+        chip8_op_1nnn(chip8, nnn);
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
+
+void chip8_cycle(Chip8 *chip8) {
+    uint16_t opcode = chip8_fetch(chip8);
+
+    chip8_decode(chip8, opcode);
+}

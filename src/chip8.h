@@ -24,4 +24,14 @@ int chip8_load_rom(Chip8 *chip8, const char *filename);
 // fetch instruction
 uint16_t chip8_fetch(Chip8 *chip8);
 
+// Instruction execution
+void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn);
+
+// Instruction decoding
+void chip8_decode(Chip8 *chip8, uint16_t opcode);
+
+void chip8_cycle(Chip8 *chip8);
+
 #endif
