@@ -51,5 +51,19 @@ int main(void) {
 
     printf("CHIP-8 initialization tests\n---------------------------\n");
     printf("Test superati: %d/%d\n", tests_passed, test_total);
+
+    test_total = 0;
+    tests_passed = 0;
+    int load = chip8_load_rom(&chip, "roms/test.ch8");
+
+    test_total++;
+    if (load == 0) {
+        tests_passed++;
+    }
+
+    for (size_t i = 0x200; i <= 0x205; i++) {
+        printf("%02X ", chip.RAM[i]);
+    }
+    
     return 0;
 }

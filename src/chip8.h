@@ -18,4 +18,10 @@ typedef struct {
 // Initialization
 void chip8_init(Chip8 *chip8);
 
+// ROM loading
+int chip8_load_rom(Chip8 *chip8, const char *filename);
+
+// fetch instruction
+uint16_t chip8_fetch(Chip8 *chip8);
+
 #endif
