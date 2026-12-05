@@ -185,6 +185,17 @@ void chip8_op_8xyE(Chip8 *chip8, uint8_t x) {
 
 }
 
+void chip8_op_3xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    if (chip8->V[x] == nn) {
+        chip8->PC += 2;
+    }
+}
+
+void chip8_op_4xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    if (chip8->V[x] != nn) {
+        chip8->PC += 2;
+    }
+}
 
 void chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
@@ -276,6 +287,20 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
         default:
             break;
         }
+        break;
+    }
+
+    case 0x3: {
+        uint8_t x = (opcode & 0x0F00) >> 8;
+        uint8_t nn = (opcode & 0x00FF);
+        chip8_op_3xnn(chip8, x, nn);
+        break;
+    }
+
+    case 0x4: {
+        uint8_t x = (opcode & 0x0F00) >> 8;
+        uint8_t nn = (opcode & 0x00FF);
+        chip8_op_4xnn(chip8, x, nn);
         break;
     }
 

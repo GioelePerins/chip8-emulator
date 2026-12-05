@@ -130,38 +130,57 @@ int main(void) {
     // printf("V2: 0x%02X\n", chip.V[2]);
     // printf("PC: 0x%03X\n", chip.PC);
 
-    chip.RAM[0x200] = 0x61; // 610A: V1 = 10
-    chip.RAM[0x201] = 0x0A;
+    // chip.RAM[0x200] = 0x61; // 610A: V1 = 10
+    // chip.RAM[0x201] = 0x0A;
 
-    chip.RAM[0x202] = 0x62; // 6205: V2 = 5
+    // chip.RAM[0x202] = 0x62; // 6205: V2 = 5
+    // chip.RAM[0x203] = 0x05;
+
+    // chip.RAM[0x204] = 0x81; // 8125: V1 = V1 - V2
+    // chip.RAM[0x205] = 0x25;
+
+    // chip.RAM[0x206] = 0x61; // 6105: V1 = 5
+    // chip.RAM[0x207] = 0x05;
+
+    // chip.RAM[0x208] = 0x62; // 620A: V2 = 10
+    // chip.RAM[0x209] = 0x0A;
+
+    // chip.RAM[0x20A] = 0x81; // 8125: V1 = V1 - V2
+    // chip.RAM[0x20B] = 0x25;
+
+    // chip.RAM[0x20C] = 0x6F; // 6F05: VF = 5
+    // chip.RAM[0x20D] = 0x05;
+
+    // chip.RAM[0x20E] = 0x62; // 620A: V2 = 10
+    // chip.RAM[0x20F] = 0x0A;
+
+    // chip.RAM[0x210] = 0x8F; // 8F25: VF = VF - V2
+    // chip.RAM[0x211] = 0x25;
+
+    //3xnn e 4xnn
+    int limit = 5;
+    chip.RAM[0x200] = 0x60; // 6005: V0 = 5
+    chip.RAM[0x201] = 0x05;
+
+    chip.RAM[0x202] = 0x30; // 3005: salta se V0 == 5
     chip.RAM[0x203] = 0x05;
 
-    chip.RAM[0x204] = 0x81; // 8125: V1 = V1 - V2
-    chip.RAM[0x205] = 0x25;
+    chip.RAM[0x204] = 0x60; // 600A: V0 = 10 (da saltare)
+    chip.RAM[0x205] = 0x0A;
 
-    chip.RAM[0x206] = 0x61; // 6105: V1 = 5
+    chip.RAM[0x206] = 0x40; // 4005: salta se V0 != 5
     chip.RAM[0x207] = 0x05;
 
-    chip.RAM[0x208] = 0x62; // 620A: V2 = 10
-    chip.RAM[0x209] = 0x0A;
+    chip.RAM[0x208] = 0x60; // 600F: V0 = 15 (da saltare)
+    chip.RAM[0x209] = 0x0F;
 
-    chip.RAM[0x20A] = 0x81; // 8125: V1 = V1 - V2
-    chip.RAM[0x20B] = 0x25;
-
-    chip.RAM[0x20C] = 0x6F; // 6F05: VF = 5
-    chip.RAM[0x20D] = 0x05;
-
-    chip.RAM[0x20E] = 0x62; // 620A: V2 = 10
-    chip.RAM[0x20F] = 0x0A;
-
-    chip.RAM[0x210] = 0x8F; // 8F25: VF = VF - V2
-    chip.RAM[0x211] = 0x25;
-
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < limit - 1; i++) {
         chip8_cycle(&chip);
-        printf("V1: 0x%02X\n", chip.V[1]);
-        printf("V2: 0x%02X\n", chip.V[2]);
-        printf("VF: 0x%03X\n", chip.V[15]);
+        printf("V0: 0x%02X\n", chip.V[0]);
+        // printf("V2: 0x%02X\n", chip.V[2]);
+        // printf("VF: 0x%03X\n", chip.V[15]);
+        printf("PC: 0x%03X\n", chip.PC);
+
     }
 
     

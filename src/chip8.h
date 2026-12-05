@@ -41,6 +41,9 @@ void chip8_op_8xy6(Chip8 *chip8, uint8_t x);
 void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y);
 void chip8_op_8xyE(Chip8 *chip8, uint8_t x);
 
+void chip8_op_3xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+void chip8_op_4xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+
 
 // Instruction decoding
 void chip8_decode(Chip8 *chip8, uint16_t opcode);
