@@ -115,6 +115,75 @@ void chip8_op_00ee(Chip8 *chip8) {
 
 }
 
+// 8 opcodes
+void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y) {
+    
+    chip8->V[x] = chip8->V[y];
+
+}
+
+void chip8_op_8xy1(Chip8 *chip8, uint8_t x, uint8_t y) {
+    uint8_t result = chip8->V[x] | chip8->V[y];
+    chip8->V[x] = result;
+}
+
+void chip8_op_8xy2(Chip8 *chip8, uint8_t x, uint8_t y) {
+    uint8_t result = chip8->V[x] & chip8->V[y];
+    chip8->V[x] = result;
+}
+
+void chip8_op_8xy3(Chip8 *chip8, uint8_t x, uint8_t y) {
+    uint8_t result = chip8->V[x] ^ chip8->V[y];
+    chip8->V[x] = result;
+}
+
+void chip8_op_8xy4(Chip8 *chip8, uint8_t x, uint8_t y) {
+    int temp = chip8->V[x] + chip8->V[y];
+    uint8_t result = temp & 0xFF;
+    uint8_t carry = temp > 255 ? 1 : 0;
+
+    chip8->V[x] = result;
+    chip8->V[15] = carry;
+    
+}
+
+void chip8_op_8xy5(Chip8 *chip8, uint8_t x, uint8_t y) {
+    int temp = chip8->V[x] - chip8->V[y];
+    uint8_t result = temp & 0xFF;
+    uint8_t borrow = temp < 0 ? 0 : 1;
+
+    chip8->V[x] = result;
+    chip8->V[15] = borrow;
+    
+}
+
+void chip8_op_8xy6(Chip8 *chip8, uint8_t x) {
+    uint8_t last_digit = chip8->V[x] & 0x1;
+    uint8_t result = chip8->V[x] >> 1;
+
+    chip8->V[x] = result;
+    chip8->V[15] = last_digit;
+
+}
+
+void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y) {
+    int temp = chip8->V[y] - chip8->V[x];
+    uint8_t result = temp & 0xFF;
+    uint8_t borrow = temp < 0 ? 0 : 1;
+
+    chip8->V[x] = result;
+    chip8->V[15] = borrow;
+    
+}
+
+void chip8_op_8xyE(Chip8 *chip8, uint8_t x) {
+    uint8_t last_digit = (chip8->V[x] & 0x80) >> 7;
+    uint8_t result = chip8->V[x] << 1;
+
+    chip8->V[x] = result;
+    chip8->V[15] = last_digit;
+
+}
 
 
 void chip8_decode(Chip8 *chip8, uint16_t opcode) {
@@ -157,6 +226,55 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
     case 0x0: {
         if (opcode == 0x00EE) {
             chip8_op_00ee(chip8);
+        }
+        break;
+    }
+
+    case 0x8: {
+        uint8_t operation = (opcode & 0x000F);
+        uint8_t x = (opcode & 0x0F00) >> 8;
+        uint8_t y = (opcode & 0x00F0) >> 4;
+
+        switch (operation) {
+        case 0x0:
+            chip8_op_8xy0(chip8, x, y);
+            break;
+
+        case 0x1:
+            chip8_op_8xy1(chip8, x, y);
+            break;
+        
+        case 0x2:
+            chip8_op_8xy2(chip8, x, y);
+            break;
+        
+        case 0x3:
+            chip8_op_8xy3(chip8, x, y);
+            break;
+
+        case 0x4:
+            chip8_op_8xy4(chip8, x, y);
+            break;
+
+        case 0x5:
+            chip8_op_8xy5(chip8, x, y);
+            break;
+        
+        case 0x6:
+            chip8_op_8xy6(chip8, x);
+            break;
+        
+        case 0x7:
+            chip8_op_8xy7(chip8, x, y);
+            break;
+
+        case 0xE:
+            chip8_op_8xyE(chip8, x);
+            break;
+            
+
+        default:
+            break;
         }
         break;
     }

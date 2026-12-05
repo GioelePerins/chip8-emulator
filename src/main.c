@@ -91,28 +91,79 @@ int main(void) {
     // printf("PC: 0x%03X\n", chip.PC);
 
 
-    int load = chip8_load_rom(&chip, "roms/call_test.ch8");
+    // int load = chip8_load_rom(&chip, "roms/call_test.ch8");
 
-    if (load != 0) {
-        printf("Error loading ROM\n");
-        return 1;
-    }
+    // if (load != 0) {
+    //     printf("Error loading ROM\n");
+    //     return 1;
+    // }
 
 
-    chip.RAM[0x300] = 0x61;
-    chip.RAM[0x301] = 0x05;
+    // chip.RAM[0x300] = 0x61;
+    // chip.RAM[0x301] = 0x05;
 
-    chip.RAM[0x302] = 0x00;
-    chip.RAM[0x303] = 0xEE;
+    // chip.RAM[0x302] = 0x00;
+    // chip.RAM[0x303] = 0xEE;
 
-    for (int i = 0; i < 4; i++) {
+    // for (int i = 0; i < 4; i++) {
+    //     chip8_cycle(&chip);
+    // }
+
+    // printf("V0: 0x%02X\n", chip.V[0]);
+    // printf("V1: 0x%02X\n", chip.V[1]);
+    // printf("PC: 0x%03X\n", chip.PC);
+    // printf("SP: %u\n", chip.SP);
+
+
+    // int load = chip8_load_rom(&chip, "roms/family_8_test.ch8");
+
+    // if (load != 0) {
+    //     printf("Error loading ROM\n");
+    //     return 1;
+    // }
+
+    // for (int i = 0; i < 6; i++) {
+    //     chip8_cycle(&chip);
+    // }
+
+    // printf("V1: 0x%02X\n", chip.V[1]);
+    // printf("V2: 0x%02X\n", chip.V[2]);
+    // printf("PC: 0x%03X\n", chip.PC);
+
+    chip.RAM[0x200] = 0x61; // 610A: V1 = 10
+    chip.RAM[0x201] = 0x0A;
+
+    chip.RAM[0x202] = 0x62; // 6205: V2 = 5
+    chip.RAM[0x203] = 0x05;
+
+    chip.RAM[0x204] = 0x81; // 8125: V1 = V1 - V2
+    chip.RAM[0x205] = 0x25;
+
+    chip.RAM[0x206] = 0x61; // 6105: V1 = 5
+    chip.RAM[0x207] = 0x05;
+
+    chip.RAM[0x208] = 0x62; // 620A: V2 = 10
+    chip.RAM[0x209] = 0x0A;
+
+    chip.RAM[0x20A] = 0x81; // 8125: V1 = V1 - V2
+    chip.RAM[0x20B] = 0x25;
+
+    chip.RAM[0x20C] = 0x6F; // 6F05: VF = 5
+    chip.RAM[0x20D] = 0x05;
+
+    chip.RAM[0x20E] = 0x62; // 620A: V2 = 10
+    chip.RAM[0x20F] = 0x0A;
+
+    chip.RAM[0x210] = 0x8F; // 8F25: VF = VF - V2
+    chip.RAM[0x211] = 0x25;
+
+    for (int i = 0; i < 9; i++) {
         chip8_cycle(&chip);
+        printf("V1: 0x%02X\n", chip.V[1]);
+        printf("V2: 0x%02X\n", chip.V[2]);
+        printf("VF: 0x%03X\n", chip.V[15]);
     }
 
-    printf("V0: 0x%02X\n", chip.V[0]);
-    printf("V1: 0x%02X\n", chip.V[1]);
-    printf("PC: 0x%03X\n", chip.PC);
-    printf("SP: %u\n", chip.SP);
-
+    
     return 0;
 }
