@@ -1,6 +1,45 @@
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
 #include "chip8.h"
+
+static const uint8_t BASE_SPRITE = 0x050;
+static const uint8_t chip8_font[80] = {
+    // 0
+    0xF0, 0x90, 0x90, 0x90, 0xF0,
+    // 1
+    0x20, 0x60, 0x20, 0x20, 0x70,
+    // 2
+    0xF0, 0x10, 0xF0, 0x80, 0xF0,
+    // 3
+    0xF0, 0x10, 0xF0, 0x10, 0xF0,
+    // 4
+    0x90, 0x90, 0xF0, 0x10, 0x10,
+    // 5
+    0xF0, 0x80, 0xF0, 0x10, 0xF0,
+    // 6
+    0xF0, 0x80, 0xF0, 0x90, 0xF0,
+    // 7
+    0xF0, 0x10, 0x20, 0x40, 0x40,
+    // 8
+    0xF0, 0x90, 0xF0, 0x90, 0xF0,
+    // 9
+    0xF0, 0x90, 0xF0, 0x10, 0xF0,
+    // A
+    0xF0, 0x90, 0xF0, 0x90, 0x90,
+    // B
+    0xE0, 0x90, 0xE0, 0x90, 0xE0,
+    // C
+    0xF0, 0x80, 0x80, 0x80, 0xF0,
+    // D
+    0xE0, 0x90, 0x90, 0x90, 0xE0,
+    // E
+    0xF0, 0x80, 0xF0, 0x80, 0xF0,
+    // F
+    0xF0, 0x80, 0xF0, 0x80, 0x80
+};
 
 void chip8_init(Chip8 *chip8) {
 
@@ -25,6 +64,10 @@ void chip8_init(Chip8 *chip8) {
     chip8->SP = 0x00;
     chip8->delay_timer = 0x00;
     chip8->sound_timer = 0x00;
+    chip8->halted = false;
+    memcpy(&chip8->RAM[BASE_SPRITE], chip8_font, sizeof(chip8_font));
+
+
 }
 
 // ROM loading
@@ -84,12 +127,17 @@ uint16_t chip8_fetch(Chip8 *chip8) {
     return opcode;
 }
 
-void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
-    chip8->V[x] = nn;
-}
 
-void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
-    chip8->V[x] += nn;
+// Control Flow
+
+void chip8_op_00ee(Chip8 *chip8) {
+    if (chip8->SP == 0)
+        return;
+    
+    chip8->SP--;
+    chip8->PC = chip8->stack[chip8->SP];
+    chip8->stack[chip8->SP] = 0;
+
 }
 
 void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn) {
@@ -105,17 +153,46 @@ void chip8_op_2nnn(Chip8 *chip8, uint16_t nnn) {
 
 }
 
-void chip8_op_00ee(Chip8 *chip8) {
-    if (chip8->SP == 0)
-        return;
-    
-    chip8->SP--;
-    chip8->PC = chip8->stack[chip8->SP];
-    chip8->stack[chip8->SP] = 0;
-
+void chip8_op_3xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    if (chip8->V[x] == nn) {
+        chip8->PC += 2;
+    }
 }
 
-// 8 opcodes
+void chip8_op_4xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    if (chip8->V[x] != nn) {
+        chip8->PC += 2;
+    }
+}
+
+void chip8_op_5xy0(Chip8 *chip8, uint8_t x, uint8_t y) {
+    if (chip8->V[x] == chip8->V[y]) {
+        chip8->PC += 2;
+    }
+}
+
+void chip8_op_9xy0(Chip8 *chip8, uint8_t x, uint8_t y) {
+    if (chip8->V[x] != chip8->V[y]) {
+        chip8->PC += 2;
+    }
+}
+
+void chip8_op_Bnnn(Chip8 *chip8, uint16_t nnn) {
+    chip8->PC = chip8->V[0] + nnn;
+}
+
+
+// --------------- REGISTER AND ARITHMETIC -------------------
+
+
+void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    chip8->V[x] = nn;
+}
+
+void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    chip8->V[x] += nn;
+}
+
 void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y) {
     
     chip8->V[x] = chip8->V[y];
@@ -185,17 +262,73 @@ void chip8_op_8xyE(Chip8 *chip8, uint8_t x) {
 
 }
 
-void chip8_op_3xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
-    if (chip8->V[x] == nn) {
-        chip8->PC += 2;
-    }
+void chip8_op_Cxnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
+    
+    chip8->V[x] = (rand() % (256)) & nn;
 }
 
-void chip8_op_4xnn(Chip8 *chip8, uint8_t x, uint8_t nn) {
-    if (chip8->V[x] != nn) {
-        chip8->PC += 2;
-    }
+
+// --------------- MEMORY OPERATIONS -------------------
+
+
+void chip8_op_Annn(Chip8 *chip8, uint16_t nnn) {
+    chip8->I = nnn;
 }
+
+void chip8_op_Fx1E(Chip8 *chip8, uint8_t x) {
+    chip8->I += chip8->V[x];
+}
+
+void chip8_op_Fx29(Chip8 *chip8, uint8_t x) {
+    uint8_t digit = chip8->V[x] & 0x0F;
+    chip8->I = BASE_SPRITE + (digit * 5);
+}
+
+void chip8_op_Fx33(Chip8 *chip8, uint8_t x) {
+
+    if (chip8->I + 2 >= sizeof(chip8->RAM)) {
+        chip8->halted = true;
+        return;
+    }
+
+    uint8_t num = chip8->V[x];
+    
+    for (uint8_t i = 3; i > 0; i--) {
+        chip8->RAM[chip8->I + i - 1] = num % 10;
+        num /= 10;
+    }
+    
+}
+
+void chip8_op_Fx55(Chip8 *chip8, uint8_t x) {
+    if (chip8->I + x + 1 >= sizeof(chip8->RAM)) {
+        chip8->halted = true;
+        return;
+    }
+
+    for (uint8_t i = 0; i < x + 1; i++) {
+        chip8->RAM[chip8->I + i] = chip8->V[i];
+     
+    }
+
+
+}
+
+void chip8_op_Fx65(Chip8 *chip8, uint8_t x) {
+    if (chip8->I + x + 1 >= sizeof(chip8->RAM) || x > 15) {
+        chip8->halted = true;
+        return;
+    }
+
+    for (uint8_t i = 0; i < x + 1; i++) {
+        chip8->V[i] = chip8->RAM[chip8->I + i];
+     
+    }
+
+
+}
+
+
 
 void chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
@@ -208,104 +341,184 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
     uint8_t type = (opcode & 0xF000) >> 12;
 
     switch (type) {
-    case 0x6:{
-        uint8_t x = (opcode & 0x0F00) >> 8;
-        uint8_t nn = (opcode & 0x00FF);
-        chip8_op_6xnn(chip8, x, nn);
-        break;
-    }
-
-    case 0x7:{
-        uint8_t x = (opcode & 0x0F00) >> 8;
-        uint8_t nn = (opcode & 0x00FF);
-        chip8_op_7xnn(chip8, x, nn);
-        break;
-    }
-    
-    case 0x1:{
-        uint16_t nnn = (opcode & 0x0FFF);
-        chip8_op_1nnn(chip8, nnn);
-        break;
-    }
-
-    case 0x2: {
-        uint16_t nnn = (opcode & 0x0FFF);
-        chip8_op_2nnn(chip8, nnn);
-        break;
-    }
-
-    case 0x0: {
-        if (opcode == 0x00EE) {
-            chip8_op_00ee(chip8);
+        
+        case 0x0: {
+            if (opcode == 0x00EE) {
+                chip8_op_00ee(chip8);
+            }
+            break;
         }
-        break;
-    }
 
-    case 0x8: {
-        uint8_t operation = (opcode & 0x000F);
-        uint8_t x = (opcode & 0x0F00) >> 8;
-        uint8_t y = (opcode & 0x00F0) >> 4;
+        case 0x1:{
+            uint16_t nnn = (opcode & 0x0FFF);
+            chip8_op_1nnn(chip8, nnn);
+            break;
+        }
 
-        switch (operation) {
-        case 0x0:
-            chip8_op_8xy0(chip8, x, y);
+        case 0x2: {
+            uint16_t nnn = (opcode & 0x0FFF);
+            chip8_op_2nnn(chip8, nnn);
             break;
+        }
 
-        case 0x1:
-            chip8_op_8xy1(chip8, x, y);
+        case 0x3: {
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t nn = (opcode & 0x00FF);
+            chip8_op_3xnn(chip8, x, nn);
             break;
-        
-        case 0x2:
-            chip8_op_8xy2(chip8, x, y);
-            break;
-        
-        case 0x3:
-            chip8_op_8xy3(chip8, x, y);
-            break;
+        }
 
-        case 0x4:
-            chip8_op_8xy4(chip8, x, y);
+        case 0x4: {
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t nn = (opcode & 0x00FF);
+            chip8_op_4xnn(chip8, x, nn);
             break;
+        }
 
-        case 0x5:
-            chip8_op_8xy5(chip8, x, y);
+        case 0x5: {
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t y = (opcode & 0x00F0) >> 4;
+            chip8_op_5xy0(chip8, x, y);
             break;
-        
-        case 0x6:
-            chip8_op_8xy6(chip8, x);
-            break;
-        
-        case 0x7:
-            chip8_op_8xy7(chip8, x, y);
-            break;
+        }
 
-        case 0xE:
-            chip8_op_8xyE(chip8, x);
+        case 0x6:{
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t nn = (opcode & 0x00FF);
+            chip8_op_6xnn(chip8, x, nn);
             break;
+        }
+
+        case 0x7:{
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t nn = (opcode & 0x00FF);
+            chip8_op_7xnn(chip8, x, nn);
+            break;
+        }
+
+        case 0x8: {
+            uint8_t operation = (opcode & 0x000F);
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t y = (opcode & 0x00F0) >> 4;
+
+            switch (operation) {
+            case 0x0:
+                chip8_op_8xy0(chip8, x, y);
+                break;
+
+            case 0x1:
+                chip8_op_8xy1(chip8, x, y);
+                break;
             
+            case 0x2:
+                chip8_op_8xy2(chip8, x, y);
+                break;
+            
+            case 0x3:
+                chip8_op_8xy3(chip8, x, y);
+                break;
+
+            case 0x4:
+                chip8_op_8xy4(chip8, x, y);
+                break;
+
+            case 0x5:
+                chip8_op_8xy5(chip8, x, y);
+                break;
+            
+            case 0x6:
+                chip8_op_8xy6(chip8, x);
+                break;
+            
+            case 0x7:
+                chip8_op_8xy7(chip8, x, y);
+                break;
+
+            case 0xE:
+                chip8_op_8xyE(chip8, x);
+                break;
+                
+
+            default:
+                break;
+            }
+            break;
+        }
+
+        case 0x9: {
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t y = (opcode & 0x00F0) >> 4;
+            chip8_op_9xy0(chip8, x, y);
+            break;
+        }
+
+        case 0xA: {
+            uint16_t nnn = (opcode & 0x0FFF);
+            chip8_op_Annn(chip8, nnn);
+            break;
+        }
+
+        case 0xB: {
+            uint16_t nnn = (opcode & 0x0FFF);
+            chip8_op_Bnnn(chip8, nnn);
+            break;
+        }
+
+        case 0xC: {
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t nn = (opcode & 0x00FF);
+            chip8_op_Cxnn(chip8, x, nn);
+            break;
+        }
+
+        case 0xD: {
+            break;
+        }
+
+        case 0xE: {
+            break;
+        }
+
+        case 0xF: {
+            uint8_t operation = (opcode & 0x00FF);
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            
+            
+            switch (operation) {
+                case 0x1E: {
+                    chip8_op_Fx1E(chip8, x);
+                    break;
+                }
+
+                case 0x29: {
+                    chip8_op_Fx29(chip8, x);
+                    break;
+                }
+
+                case 0x33: {
+                    chip8_op_Fx33(chip8, x);
+                    break;
+                }
+
+                case 0x55: {
+                    chip8_op_Fx55(chip8, x);
+                    break;
+                }
+
+                case 0x65: {
+                    chip8_op_Fx65(chip8, x);
+                    break;
+                }
+
+                default:
+                    break;
+            }
+
+            break;
+        }
 
         default:
             break;
-        }
-        break;
-    }
-
-    case 0x3: {
-        uint8_t x = (opcode & 0x0F00) >> 8;
-        uint8_t nn = (opcode & 0x00FF);
-        chip8_op_3xnn(chip8, x, nn);
-        break;
-    }
-
-    case 0x4: {
-        uint8_t x = (opcode & 0x0F00) >> 8;
-        uint8_t nn = (opcode & 0x00FF);
-        chip8_op_4xnn(chip8, x, nn);
-        break;
-    }
-
-    default:
-        break;
     }
 }
 

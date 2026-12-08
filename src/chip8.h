@@ -2,6 +2,7 @@
 #define CHIP8_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 typedef struct {
     uint8_t RAM[4096];
@@ -13,6 +14,9 @@ typedef struct {
     uint8_t display[64 * 32];
     uint8_t delay_timer;
     uint8_t sound_timer;
+    
+    bool halted;
+
 } Chip8;
 
 // Initialization
@@ -24,26 +28,268 @@ int chip8_load_rom(Chip8 *chip8, const char *filename);
 // fetch instruction
 uint16_t chip8_fetch(Chip8 *chip8);
 
-// Instruction execution
-void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
-void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
-void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn);
-void chip8_op_2nnn(Chip8 *chip8, uint16_t nnn);
+// Instruction execution: https://chip8.gulrak.net/reference/opcodes/
+
+// --------------- CONTROL FLOW -------------------
+
+/**
+ * @brief return from subroutine to address pulled from stack
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ */
 void chip8_op_00ee(Chip8 *chip8);
 
-void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xy1(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xy2(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xy3(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xy4(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xy5(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xy6(Chip8 *chip8, uint8_t x);
-void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y);
-void chip8_op_8xyE(Chip8 *chip8, uint8_t x);
+/**
+ * @brief jump to address NNN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param nnn Immediate 16-bit value.
+ */
+void chip8_op_1nnn(Chip8 *chip8, uint16_t nnn);
 
+/**
+ * @brief push return address onto stack and call subroutine at address NNN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param nnn Address of called subroutine. 
+ */
+void chip8_op_2nnn(Chip8 *chip8, uint16_t nnn);
+
+/**
+ * @brief skip next opcode if vX == NN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the source register.
+ * @param nn Immediate 8-bit value.
+ */
 void chip8_op_3xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+
+/**
+ * @brief skip next opcode if vX != NN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the source register.
+ * @param nn Immediate 8-bit value.
+ */
 void chip8_op_4xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
 
+/**
+ * @brief skip next opcode if vX == vY
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the first register.
+ * @param y Index of the second register.
+ */
+void chip8_op_5xy0(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief skip next opcode if vX != vY
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the first register.
+ * @param y Index of the second register.
+ */
+void chip8_op_9xy0(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief jump to address NNN + v0
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param nnn Immediate 16-bit value.
+ */
+void chip8_op_Bnnn(Chip8 *chip8, uint16_t nnn);
+
+// --------------- REGISTER AND ARITHMETIC -------------------
+
+/**
+ * @brief set vX to NN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the destination register.
+ * @param nn Immediate 8-bit value.
+ */
+void chip8_op_6xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+
+/**
+ * @brief add NN to vX
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the destination register.
+ * @param nn Immediate 8-bit value.
+ */
+void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+
+/**
+ * @brief set vX to the value of vY
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the destination register.
+ * @param y Index of the source register.
+ */
+void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief set vX to the value of vY
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the destination register.
+ * @param y Index of the source register.
+ */
+void chip8_op_8xy1(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief set vX to the result of bitwise vX OR vY
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ * @param y Index of the vY register.
+ */
+void chip8_op_8xy2(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief set vX to the result of bitwise vX AND vY
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ * @param y Index of the vY register.
+ */
+void chip8_op_8xy3(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief add vY to vX, vF is set to 1 if an overflow happened, to 0 if not, even if X=F!
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ * @param y Index of the vY register.
+ */
+void chip8_op_8xy4(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief subtract vY from vX, vF is set to 0 if an underflow happened, to 1 if not, even if X=F!
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ * @param y Index of the vY register.
+ */
+void chip8_op_8xy5(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief shift vX one bit to the right, set vF to the bit shifted out, even if X=F!
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_8xy6(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief set vX to the result of subtracting vX from vY, vF is set to 0 if an underflow happened, to 1 if not, even if X=F!
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ * @param y Index of the vY register.
+ */
+void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y);
+
+/**
+ * @brief shift vX one bit to the left, set vF to the bit shifted out, even if X=F!
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_8xyE(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief set vx to a random value masked (bitwise AND) with NN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the destination register.
+ * @param nn Immediate 8-bit value.
+ */
+void chip8_op_Cxnn(Chip8 *chip8, uint8_t x, uint8_t nn);
+
+
+// --------------- MEMORY OPERATIONS -------------------
+
+/*
+ANNN	Load indirizzo in I
+FX1E	Add VX a I
+FX29	Indirizzo sprite carattere
+FX33	Conversione BCD
+FX55	Store registri in RAM
+FX65	Load registri da RAM
+
+*/
+
+/**
+ * @brief set I to NNN
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param nnn Immediate 16-bit value.
+ */
+void chip8_op_Annn(Chip8 *chip8, uint16_t nnn);
+
+/**
+ * @brief add vX to I
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_Fx1E(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief set I to the 5 line high hex sprite for the lowest nibble in vX
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_Fx29(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief write the value of vX as BCD value at the addresses I, I+1 and I+2
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_Fx33(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief write the content of v0 to vX at the memory pointed to by I, I is incremented by X+1
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_Fx55(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief read the bytes from memory pointed to by I into the registers v0 to vX, I is incremented by X+1
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the vX register.
+ */
+void chip8_op_Fx65(Chip8 *chip8, uint8_t x);
+
+// --------------- GRAPHIC -------------------
+
+/*
+Opcode	Operazione
+00E0	Clear display
+DXYN	Draw sprite
+*/
+
+// --------------- INPUT -------------------
+
+/*
+EX9E	Skip se tasto premuto
+EXA1	Skip se tasto non premuto
+FX0A	Attendi pressione di un tasto
+*/
+
+// --------------- TIMERS AND AUDIO -------------------
+
+/*
+FX07	Leggi Delay Timer
+FX15	Imposta Delay Timer
+FX18	Imposta Sound Timer
+*/
 
 // Instruction decoding
 void chip8_decode(Chip8 *chip8, uint16_t opcode);

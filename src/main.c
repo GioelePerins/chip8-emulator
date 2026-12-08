@@ -1,8 +1,13 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 #include "chip8.h"
 
 
 int main(void) {
+
+    srand((unsigned int)time(NULL));
+
     Chip8 chip;
     chip8_init(&chip);
 
@@ -158,31 +163,37 @@ int main(void) {
     // chip.RAM[0x211] = 0x25;
 
     //3xnn e 4xnn
-    int limit = 5;
-    chip.RAM[0x200] = 0x60; // 6005: V0 = 5
-    chip.RAM[0x201] = 0x05;
+    // int limit = 5;
+    // chip.RAM[0x200] = 0x60; // 6005: V0 = 5
+    // chip.RAM[0x201] = 0x05;
 
-    chip.RAM[0x202] = 0x30; // 3005: salta se V0 == 5
-    chip.RAM[0x203] = 0x05;
+    // chip.RAM[0x202] = 0x30; // 3005: salta se V0 == 5
+    // chip.RAM[0x203] = 0x05;
 
-    chip.RAM[0x204] = 0x60; // 600A: V0 = 10 (da saltare)
-    chip.RAM[0x205] = 0x0A;
+    // chip.RAM[0x204] = 0x60; // 600A: V0 = 10 (da saltare)
+    // chip.RAM[0x205] = 0x0A;
 
-    chip.RAM[0x206] = 0x40; // 4005: salta se V0 != 5
-    chip.RAM[0x207] = 0x05;
+    // chip.RAM[0x206] = 0x40; // 4005: salta se V0 != 5
+    // chip.RAM[0x207] = 0x05;
 
-    chip.RAM[0x208] = 0x60; // 600F: V0 = 15 (da saltare)
-    chip.RAM[0x209] = 0x0F;
+    // chip.RAM[0x208] = 0x60; // 600F: V0 = 15 (da saltare)
+    // chip.RAM[0x209] = 0x0F;
 
-    for (int i = 0; i < limit - 1; i++) {
-        chip8_cycle(&chip);
-        printf("V0: 0x%02X\n", chip.V[0]);
-        // printf("V2: 0x%02X\n", chip.V[2]);
-        // printf("VF: 0x%03X\n", chip.V[15]);
-        printf("PC: 0x%03X\n", chip.PC);
+    // for (int i = 0; i < limit - 1; i++) {
+    //     chip8_cycle(&chip);
+    //     printf("V0: 0x%02X\n", chip.V[0]);
+    //     // printf("V2: 0x%02X\n", chip.V[2]);
+    //     // printf("VF: 0x%03X\n", chip.V[15]);
+        // printf("PC: 0x%03X\n", chip.PC);
 
-    }
+    // }
 
+    printf("0x050: 0x%02X\n", chip.RAM[0x050]);
+    printf("0x051: 0x%02X\n", chip.RAM[0x051]);
+    printf("0x055: 0x%02X\n", chip.RAM[0x055]);
+    printf("0x073: 0x%02X\n", chip.RAM[0x073]);
+    printf("0x09F: 0x%02X\n", chip.RAM[0x09F]);
+    
     
     return 0;
 }
