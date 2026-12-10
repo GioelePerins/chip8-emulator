@@ -14,6 +14,9 @@ typedef struct {
     uint8_t display[64 * 32];
     uint8_t delay_timer;
     uint8_t sound_timer;
+    uint8_t keys[16];
+    bool waiting_for_key;
+    uint8_t waiting_register;
     
     bool halted;
 
@@ -302,6 +305,34 @@ EX9E	Skip se tasto premuto
 EXA1	Skip se tasto non premuto
 FX0A	Attendi pressione di un tasto
 */
+
+/**
+ * @brief 
+ * 
+ * @param chip8 
+ * @param x 
+ */
+void chip8_op_Ex9e(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief 
+ * 
+ * @param chip8 
+ * @param x 
+ */
+void chip8_op_ExA1(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief 
+ * 
+ * @param chip8 
+ * @param x 
+ */
+void chip8_op_Fx0A(Chip8 *chip8, uint8_t x);
+
+void chip8_key_press(Chip8 *chip8, uint8_t key);
+
+void chip8_key_release(Chip8 *chip8, uint8_t key);
 
 // --------------- TIMERS AND AUDIO -------------------
 

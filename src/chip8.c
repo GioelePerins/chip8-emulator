@@ -59,6 +59,10 @@ void chip8_init(Chip8 *chip8) {
         chip8->display[i] = 0x00;
     }
 
+    for (size_t  i = 0; i < sizeof(chip8->keys); i++) {
+        chip8->keys[i] = 0;
+    }
+
     chip8->I = 0x000;
     chip8->PC = 0x200;
     chip8->SP = 0x00;
@@ -66,6 +70,8 @@ void chip8_init(Chip8 *chip8) {
     chip8->sound_timer = 0x00;
     chip8->halted = false;
     memcpy(&chip8->RAM[BASE_SPRITE], chip8_font, sizeof(chip8_font));
+    chip8->waiting_for_key = false;
+    chip8->waiting_register = 0x0;
 
 
 }
@@ -380,6 +386,61 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
 }
 
 
+// --------------- INPUT -------------------
+
+
+void chip8_op_Ex9e(Chip8 *chip8, uint8_t x) {
+    uint8_t key = chip8->V[x];
+
+    if (key > 0x0F) {
+        return;
+    }
+
+    if (chip8->keys[key]) {
+        chip8->PC += 2;
+    }
+}
+
+void chip8_op_ExA1(Chip8 *chip8, uint8_t x) {
+    uint8_t key = chip8->V[x];
+
+    if (key > 0x0F) {
+        return;
+    }
+
+    if (!chip8->keys[key]) {
+        chip8->PC += 2;
+    }
+}
+
+void chip8_op_Fx0A(Chip8 *chip8, uint8_t x) {
+    chip8->waiting_for_key = true;
+    chip8->waiting_register = x;
+}
+
+void chip8_key_press(Chip8 *chip8, uint8_t key) {
+    if (key > 0x0F) {
+        return;
+    }
+
+    chip8->keys[key] = 1;
+
+    if (!chip8->waiting_for_key) {
+        return;
+    }
+
+    chip8->V[chip8->waiting_register] = key;
+    chip8->waiting_for_key = false;
+}
+
+void chip8_key_release(Chip8 *chip8, uint8_t key) {
+    if (key > 0x0F) {
+        return;
+    }
+
+    chip8->keys[key] = 0;
+}
+
 
 void chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
@@ -575,7 +636,12 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
 
 void chip8_cycle(Chip8 *chip8) {
-    uint16_t opcode = chip8_fetch(chip8);
+    
+    if (chip8->halted || chip8->waiting_for_key) {
+        return;
+    }
 
+    uint16_t opcode = chip8_fetch(chip8);
     chip8_decode(chip8, opcode);
+
 }
