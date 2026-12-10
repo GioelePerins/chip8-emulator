@@ -380,8 +380,16 @@ void chip8_op_Fx18(Chip8 *chip8, uint8_t x);
 
 void chip8_update_timers(Chip8 *chip8);
 
+/**
+ * @brief Checks whether the CHIP-8 sound timer is active.
+ *
+ * @param chip8 Pointer to the CHIP-8 emulator state.
+ * @return true if the sound timer is greater than zero, false otherwise.
+ */
+bool chip8_is_sound_active(const Chip8 *chip8);
+
 // Instruction decoding
-void chip8_decode(Chip8 *chip8, uint16_t opcode);
+bool chip8_decode(Chip8 *chip8, uint16_t opcode);
 
 void chip8_cycle(Chip8 *chip8);
 

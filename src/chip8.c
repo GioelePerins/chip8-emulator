@@ -467,9 +467,19 @@ void chip8_update_timers(Chip8 *chip8) {
     }
 }
 
+bool chip8_is_sound_active(const Chip8 *chip8) {
+    return chip8->sound_timer > 0;
+}
 
 
-void chip8_decode(Chip8 *chip8, uint16_t opcode) {
+
+
+
+
+
+
+
+bool chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
     // uint8_t x = (opcode & 0x0F00) >> 8;
     // uint8_t y = (opcode & 0x00F0) >> 4;
@@ -485,54 +495,62 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
             if (opcode == 0x00EE) {
                 chip8_op_00ee(chip8);
             }
-            break;
+            else if (opcode == 0x00E0) {
+                chip8_op_00E0(chip8);
+            }
+
+            return true;
         }
 
         case 0x1:{
             uint16_t nnn = (opcode & 0x0FFF);
             chip8_op_1nnn(chip8, nnn);
-            break;
+            return true;
         }
 
         case 0x2: {
             uint16_t nnn = (opcode & 0x0FFF);
             chip8_op_2nnn(chip8, nnn);
-            break;
+            return true;
         }
 
         case 0x3: {
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t nn = (opcode & 0x00FF);
             chip8_op_3xnn(chip8, x, nn);
-            break;
+            return true;
         }
 
         case 0x4: {
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t nn = (opcode & 0x00FF);
             chip8_op_4xnn(chip8, x, nn);
-            break;
+            return true;
         }
 
         case 0x5: {
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t y = (opcode & 0x00F0) >> 4;
+            uint8_t last_nibble = (opcode & 0x000F);
+
+            if (last_nibble != 0) return false;
+            
             chip8_op_5xy0(chip8, x, y);
-            break;
+            return true;
         }
 
         case 0x6:{
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t nn = (opcode & 0x00FF);
             chip8_op_6xnn(chip8, x, nn);
-            break;
+            return true;
         }
 
         case 0x7:{
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t nn = (opcode & 0x00FF);
             chip8_op_7xnn(chip8, x, nn);
-            break;
+            return true;
         }
 
         case 0x8: {
@@ -543,79 +561,100 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
             switch (operation) {
             case 0x0:
                 chip8_op_8xy0(chip8, x, y);
-                break;
+                return true;
 
             case 0x1:
                 chip8_op_8xy1(chip8, x, y);
-                break;
+                return true;
             
             case 0x2:
                 chip8_op_8xy2(chip8, x, y);
-                break;
+                return true;
             
             case 0x3:
                 chip8_op_8xy3(chip8, x, y);
-                break;
+                return true;
 
             case 0x4:
                 chip8_op_8xy4(chip8, x, y);
-                break;
+                return true;
 
             case 0x5:
                 chip8_op_8xy5(chip8, x, y);
-                break;
+                return true;
             
             case 0x6:
                 chip8_op_8xy6(chip8, x);
-                break;
+                return true;
             
             case 0x7:
                 chip8_op_8xy7(chip8, x, y);
-                break;
+                return true;
 
             case 0xE:
                 chip8_op_8xyE(chip8, x);
-                break;
+                return true;
                 
 
             default:
-                break;
+                return false;
             }
-            break;
         }
 
         case 0x9: {
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t y = (opcode & 0x00F0) >> 4;
+            uint8_t last_nibble = (opcode & 0x000F);
+
+            if (last_nibble != 0) return false;
+
             chip8_op_9xy0(chip8, x, y);
-            break;
+            return true;
         }
 
         case 0xA: {
             uint16_t nnn = (opcode & 0x0FFF);
             chip8_op_Annn(chip8, nnn);
-            break;
+            return true;
         }
 
         case 0xB: {
             uint16_t nnn = (opcode & 0x0FFF);
             chip8_op_Bnnn(chip8, nnn);
-            break;
+            return true;
         }
 
         case 0xC: {
             uint8_t x = (opcode & 0x0F00) >> 8;
             uint8_t nn = (opcode & 0x00FF);
             chip8_op_Cxnn(chip8, x, nn);
-            break;
+            return true;
         }
 
         case 0xD: {
-            break;
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            uint8_t y = (opcode & 0x00F0) >> 4;
+            uint8_t n = (opcode & 0x000F);
+
+            chip8_op_Dxyn(chip8, x, y, n);
+
+            return true;
         }
 
         case 0xE: {
-            break;
+            uint8_t operation = (opcode & 0x00FF);
+            uint8_t x = (opcode & 0x0F00) >> 8;
+            if (operation == 0x9E) {
+                chip8_op_Ex9e(chip8, x);
+                return true;
+            }
+
+            if (operation == 0xA1) {
+                chip8_op_ExA1(chip8, x);
+                return true;
+            }
+
+            return false;
         }
 
         case 0xF: {
@@ -624,51 +663,72 @@ void chip8_decode(Chip8 *chip8, uint16_t opcode) {
             
             
             switch (operation) {
+
+                case 0x07: {
+                    chip8_op_Fx07(chip8, x);
+                    return true;
+                }
+
+                case 0x0A: {
+                    chip8_op_Fx0A(chip8, x);
+                    return true;
+                }
+
+                case 0x15: {
+                    chip8_op_Fx15(chip8, x);
+                    return true;
+                }
+
+                case 0x18: {
+                    chip8_op_Fx18(chip8, x);
+                    return true;
+                }
+
                 case 0x1E: {
                     chip8_op_Fx1E(chip8, x);
-                    break;
+                    return true;
                 }
 
                 case 0x29: {
                     chip8_op_Fx29(chip8, x);
-                    break;
+                    return true;
                 }
 
                 case 0x33: {
                     chip8_op_Fx33(chip8, x);
-                    break;
+                    return true;
                 }
 
                 case 0x55: {
                     chip8_op_Fx55(chip8, x);
-                    break;
+                    return true;
                 }
 
                 case 0x65: {
                     chip8_op_Fx65(chip8, x);
-                    break;
+                    return true;
                 }
 
-                default:
-                    break;
-            }
 
-            break;
+                default:
+                    return false;
+            }
         }
 
         default:
-            break;
+            return false;
     }
 }
 
 
 void chip8_cycle(Chip8 *chip8) {
-    
     if (chip8->halted || chip8->waiting_for_key) {
         return;
     }
 
     uint16_t opcode = chip8_fetch(chip8);
-    chip8_decode(chip8, opcode);
 
+    if (!chip8_decode(chip8, opcode)) {
+        chip8->halted = true;
+    }
 }

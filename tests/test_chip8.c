@@ -409,6 +409,112 @@ void test_Fx18(void) {
     printf("Test FX18: OK\n");
 }
 
+void test_sound_active(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    chip.sound_timer = 1;
+
+    assert(chip8_is_sound_active(&chip) == true);
+
+    printf("Test sound active: OK\n");
+}
+
+void test_sound_inactive(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    chip.sound_timer = 0;
+
+    assert(chip8_is_sound_active(&chip) == false);
+
+    printf("Test sound inactive: OK\n");
+}
+
+void test_decode_valid_opcode(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    bool result = chip8_decode(&chip, 0x60AB);
+
+    assert(result == true);
+    assert(chip.V[0] == 0xAB);
+
+    printf("Test decode valid opcode: OK\n");
+}
+
+void test_decode_invalid_opcode(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    bool result = chip8_decode(&chip, 0x8128);
+
+    assert(result == false);
+
+    printf("Test decode invalid opcode: OK\n");
+}
+
+void test_decode_sys_opcode(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    bool result = chip8_decode(&chip, 0x0123);
+
+    assert(result == true);
+    assert(chip.halted == false);
+
+    printf("Test decode SYS opcode: OK\n");
+}
+
+void test_cycle_valid_opcode(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    chip.RAM[0x200] = 0x60;
+    chip.RAM[0x201] = 0xAB;
+
+    chip8_cycle(&chip);
+
+    assert(chip.V[0] == 0xAB);
+    assert(chip.PC == 0x202);
+    assert(chip.halted == false);
+
+    printf("Test cycle valid opcode: OK\n");
+}
+
+void test_cycle_invalid_opcode(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    chip.RAM[0x200] = 0x81;
+    chip.RAM[0x201] = 0x28;
+
+    chip8_cycle(&chip);
+
+    assert(chip.halted == true);
+    assert(chip.PC == 0x202);
+
+    printf("Test cycle invalid opcode: OK\n");
+}
+
+void test_cycle_stops_when_halted(void) {
+    Chip8 chip;
+    chip8_init(&chip);
+
+    chip.RAM[0x200] = 0x81;
+    chip.RAM[0x201] = 0x28;
+
+    chip8_cycle(&chip);
+
+    uint16_t pc = chip.PC;
+
+    chip8_cycle(&chip);
+
+    assert(chip.PC == pc);
+    assert(chip.halted == true);
+
+    printf("Test cycle stops when halted: OK\n");
+}
 
 int main(void) {
 
@@ -447,13 +553,24 @@ int main(void) {
     test_sound_timer_zero();
     test_both_timers_zero();
 
-    printf("\nAll timer tests passed!\n");
+    printf("\nAll timer tests passed!\n\n");
 
     test_Fx07();
     test_Fx15();
     test_Fx18();
 
-    printf("\nAll timer instruction tests passed!\n");
+    printf("\nAll timer instruction tests passed!\n\n");
+
+    test_sound_active();
+    test_sound_inactive();
+
+    test_decode_valid_opcode();
+    test_decode_invalid_opcode();
+    test_decode_sys_opcode();
+
+    test_cycle_valid_opcode();
+    test_cycle_invalid_opcode();
+    test_cycle_stops_when_halted();
 
     return 0;
 }
