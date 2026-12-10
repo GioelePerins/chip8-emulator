@@ -286,7 +286,7 @@ void chip8_op_Fx29(Chip8 *chip8, uint8_t x) {
 
 void chip8_op_Fx33(Chip8 *chip8, uint8_t x) {
 
-    if (chip8->I + 2 >= sizeof(chip8->RAM)) {
+    if ((size_t)chip8->I + 2 >= sizeof(chip8->RAM)) {
         chip8->halted = true;
         return;
     }
@@ -301,7 +301,7 @@ void chip8_op_Fx33(Chip8 *chip8, uint8_t x) {
 }
 
 void chip8_op_Fx55(Chip8 *chip8, uint8_t x) {
-    if (chip8->I + x + 1 >= sizeof(chip8->RAM)) {
+    if ((size_t)chip8->I + x + 1 >= sizeof(chip8->RAM)) {
         chip8->halted = true;
         return;
     }
@@ -315,7 +315,7 @@ void chip8_op_Fx55(Chip8 *chip8, uint8_t x) {
 }
 
 void chip8_op_Fx65(Chip8 *chip8, uint8_t x) {
-    if (chip8->I + x + 1 >= sizeof(chip8->RAM) || x > 15) {
+    if ((size_t)chip8->I + x + 1 >= sizeof(chip8->RAM) || x > 15) {
         chip8->halted = true;
         return;
     }
@@ -326,6 +326,57 @@ void chip8_op_Fx65(Chip8 *chip8, uint8_t x) {
     }
 
 
+}
+
+
+// --------------- GRAPHIC -------------------
+
+void chip8_op_00E0(Chip8 *chip8) {
+    memset(chip8->display, 0, sizeof(chip8->display));
+}
+
+void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
+    
+    if ((size_t)chip8->I + n >= sizeof(chip8->RAM)) {
+        chip8->halted = true;
+        return;
+    }
+    
+    uint8_t sprite;
+    uint8_t mask; 
+    uint8_t on;
+    uint8_t x_screen = chip8->V[x];
+    uint8_t y_screen = chip8->V[y];
+    
+    int index;
+
+    chip8->V[15] = 0;
+
+    for (int i = 0; i < n; i++) {
+        mask = 0x80;
+
+        
+
+        sprite = chip8->RAM[chip8->I + i];
+
+        for (int j = 0; j < 8; mask = mask >> 1, j++) {
+            on = (sprite & mask) != 0;
+            index = ((x_screen + j) % 64) + (((y_screen + i) % 32 ) * 64);
+
+
+            if ( chip8->display[index] == 1 && on == 1) {
+                chip8->V[15] = 1;
+            }
+
+
+
+            chip8->display[index] = chip8->display[index] ^ on;
+
+            
+        }
+
+    }
+    
 }
 
 

@@ -275,6 +275,26 @@ Opcode	Operazione
 DXYN	Draw sprite
 */
 
+/**
+ * @brief clear the screen
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ */
+void chip8_op_00E0(Chip8 *chip8);
+
+/**
+ * @brief draw 8xN pixel sprite at position vX, vY with data starting at the address in I, I is not changed
+ * 
+ * @param chip8 Pointer to the CHIP-8 machine state.
+ * @param x Index of the register containing the horizontal coordinate.
+ * @param y Index of the register containing the vertical coordinate.
+ * @param n Number of sprite rows to draw (0-15).
+ */
+void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n);
+
+
+
+
 // --------------- INPUT -------------------
 
 /*
