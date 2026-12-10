@@ -307,31 +307,43 @@ FX0A	Attendi pressione di un tasto
 */
 
 /**
- * @brief 
+ * @brief skip next opcode if key in the lower 4 bits of vX is pressed 
  * 
- * @param chip8 
- * @param x 
+ * @param chip8 chip8 Pointer to the CHIP-8 emulator state.
+ * @param x Index of the register containing the key value.
  */
 void chip8_op_Ex9e(Chip8 *chip8, uint8_t x);
 
 /**
- * @brief 
+ * @brief skip next opcode if key in the lower 4 bits of vX is not pressed 
  * 
- * @param chip8 
- * @param x 
+ * @param chip8 chip8 Pointer to the CHIP-8 emulator state.
+ * @param x Index of the register containing the key value.
  */
 void chip8_op_ExA1(Chip8 *chip8, uint8_t x);
 
 /**
- * @brief 
+ * @brief wait for a key pressed and released and set vX to it
  * 
- * @param chip8 
- * @param x 
+ * @param chip8 chip8 Pointer to the CHIP-8 emulator state.
+ * @param x Index of the destination register. 
  */
 void chip8_op_Fx0A(Chip8 *chip8, uint8_t x);
 
+/**
+ * @brief Handles a CHIP-8 key press event.
+ * 
+ * @param chip8 chip8 Pointer to the CHIP-8 emulator state.
+ * @param key CHIP-8 key value (0x0-0xF).
+ */
 void chip8_key_press(Chip8 *chip8, uint8_t key);
 
+/**
+ * @brief Handles a CHIP-8 key press event.
+ * 
+ * @param chip8 chip8 Pointer to the CHIP-8 emulator state.
+ * @param key CHIP-8 key value (0x0-0xF).
+ */
 void chip8_key_release(Chip8 *chip8, uint8_t key);
 
 // --------------- TIMERS AND AUDIO -------------------
@@ -341,6 +353,32 @@ FX07	Leggi Delay Timer
 FX15	Imposta Delay Timer
 FX18	Imposta Sound Timer
 */
+
+/**
+ * @brief set vX to the value of the delay timer
+ * 
+ * @param chip8 Pointer to the CHIP-8 emulator state.
+ * @param x Index of the destination register.
+ */
+void chip8_op_Fx07(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief set delay timer to vX
+ * 
+ * @param chip8 Pointer to the CHIP-8 emulator state.
+ * @param x Index of the source register.
+ */
+void chip8_op_Fx15(Chip8 *chip8, uint8_t x);
+
+/**
+ * @brief set sound timer to vX, sound is played as long as the sound timer reaches zero
+ * 
+ * @param chip8 Pointer to the CHIP-8 emulator state.
+ * @param x Index of the source register.
+ */
+void chip8_op_Fx18(Chip8 *chip8, uint8_t x);
+
+void chip8_update_timers(Chip8 *chip8);
 
 // Instruction decoding
 void chip8_decode(Chip8 *chip8, uint16_t opcode);

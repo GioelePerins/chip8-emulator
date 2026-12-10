@@ -442,6 +442,33 @@ void chip8_key_release(Chip8 *chip8, uint8_t key) {
 }
 
 
+// --------------- TIMERS AND AUDIO -------------------
+
+void chip8_op_Fx07(Chip8 *chip8, uint8_t x) {
+    chip8->V[x] = chip8->delay_timer;
+}
+
+void chip8_op_Fx15(Chip8 *chip8, uint8_t x) {
+    chip8->delay_timer = chip8->V[x];
+}
+
+void chip8_op_Fx18(Chip8 *chip8, uint8_t x) {
+    chip8->sound_timer = chip8->V[x];
+
+}
+
+void chip8_update_timers(Chip8 *chip8) {
+    if (chip8->delay_timer > 0) {
+        chip8->delay_timer--;
+    }
+
+    if (chip8->sound_timer > 0) {
+        chip8->sound_timer--;
+    }
+}
+
+
+
 void chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
     // uint8_t x = (opcode & 0x0F00) >> 8;
