@@ -17,6 +17,8 @@ typedef struct {
     uint8_t keys[16];
     bool waiting_for_key;
     uint8_t waiting_register;
+    bool display_changed;
+
     
     bool halted;
 

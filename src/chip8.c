@@ -72,6 +72,7 @@ void chip8_init(Chip8 *chip8) {
     memcpy(&chip8->RAM[BASE_SPRITE], chip8_font, sizeof(chip8_font));
     chip8->waiting_for_key = false;
     chip8->waiting_register = 0x0;
+    chip8->display_changed = true;
 
 
 }
@@ -338,7 +339,9 @@ void chip8_op_Fx65(Chip8 *chip8, uint8_t x) {
 // --------------- GRAPHIC -------------------
 
 void chip8_op_00E0(Chip8 *chip8) {
+    
     memset(chip8->display, 0, sizeof(chip8->display));
+    chip8->display_changed = true;
 }
 
 void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
@@ -374,14 +377,21 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
                 chip8->V[15] = 1;
             }
 
-
+            uint8_t old_pixel = chip8->display[index];
 
             chip8->display[index] = chip8->display[index] ^ on;
+
+            if (!chip8->display_changed && chip8->display[index] != old_pixel) {
+                chip8->display_changed = true;
+            }
 
             
         }
 
     }
+
+    // chip8->display_changed = true;
+
     
 }
 

@@ -57,9 +57,16 @@ int main(void) {
 
     SDL_SetMainReady();
 
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+        fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
+        return 1;
+    }
+
     test_display_init();
     test_display_update();
     test_display_close();
+
+    SDL_Quit();
 
     printf("\nAll display tests passed!\n");
 

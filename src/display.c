@@ -11,9 +11,9 @@ bool display_init(Display *display) {
     display->texture = NULL;
 
     // Initialize SDL
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        return false;
-    }
+    // if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+    //     return false;
+    // }
 
     // Create window
     display->window = SDL_CreateWindow(
@@ -26,7 +26,7 @@ bool display_init(Display *display) {
     );
 
     if (!display->window) {
-        SDL_Quit();
+        // SDL_Quit();
         return false;
     }
 
@@ -41,7 +41,7 @@ bool display_init(Display *display) {
         SDL_DestroyWindow(display->window);
         display->window = NULL;
 
-        SDL_Quit();
+        // SDL_Quit();
         return false;
     }
 
@@ -61,7 +61,7 @@ bool display_init(Display *display) {
         display->renderer = NULL;
         display->window = NULL;
 
-        SDL_Quit();
+        // SDL_Quit();
         return false;
     }
 
@@ -125,7 +125,7 @@ void display_close(Display *display) {
         display->window = NULL;
     }
 
-    SDL_Quit();
+    // SDL_Quit();
 }
 
 /*bool display_poll_events(void) {
