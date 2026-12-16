@@ -1,0 +1,67 @@
+#define SDL_MAIN_HANDLED
+
+#include <stdio.h>
+#include <assert.h>
+#include <stdint.h>
+#include "../src/display.h"
+
+void test_display_init(void) {
+    Display display;
+
+    assert(display_init(&display) == true);
+
+    assert(display.window != NULL);
+    assert(display.renderer != NULL);
+    assert(display.texture != NULL);
+
+    display_close(&display);
+
+    printf("test_display_init: PASSED\n");
+}
+
+void test_display_update(void) {
+    Display display;
+
+    assert(display_init(&display) == true);
+
+    uint8_t pixels[64 * 32] = {0};
+
+    // Draw a simple pattern
+    pixels[0] = 1;
+    pixels[1] = 1;
+    pixels[64] = 1;
+    pixels[65] = 1;
+
+    display_update(&display, pixels);
+
+    display_close(&display);
+
+    printf("test_display_update: PASSED\n");
+}
+
+void test_display_close(void) {
+    Display display;
+
+    assert(display_init(&display) == true);
+
+    display_close(&display);
+
+    assert(display.window == NULL);
+    assert(display.renderer == NULL);
+    assert(display.texture == NULL);
+
+    printf("test_display_close: PASSED\n");
+}
+
+int main(void) {
+
+    SDL_SetMainReady();
+
+    test_display_init();
+    test_display_update();
+    test_display_close();
+
+    printf("\nAll display tests passed!\n");
+
+    return 0;
+}
