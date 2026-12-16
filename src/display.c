@@ -128,7 +128,7 @@ void display_close(Display *display) {
     SDL_Quit();
 }
 
-bool display_poll_events(void) {
+/*bool display_poll_events(void) {
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
@@ -138,4 +138,4 @@ bool display_poll_events(void) {
     }
 
     return true;
-}
+}*/

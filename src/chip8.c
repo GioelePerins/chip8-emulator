@@ -424,6 +424,8 @@ void chip8_key_press(Chip8 *chip8, uint8_t key) {
     }
 
     chip8->keys[key] = 1;
+    // printf("chip8_key_press: key=%d, keys[%d]=%d\n",
+    //    key, key, chip8->keys[key]);
 
     if (!chip8->waiting_for_key) {
         return;
