@@ -1,0 +1,163 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+#include "config.h"
+#include "../external/cJSON/cJSON.h"
+
+void config_set_defaults(Config *config) {
+
+    if (config == NULL) {
+        return;
+    }
+
+    // CPU settings
+    config->cpu.cpu_frequency = 600;
+    config->cpu.timer_frequency = 60;
+
+    // Display settings
+    config->display.display_scale = 10;
+
+    // CHIP-8 quirks
+    config->chip8.shift_uses_vy = false;
+    config->chip8.load_store_increments_i = false;
+    config->chip8.jump_uses_vx = false;
+
+}
+
+static char *read_file(const char *path) {
+
+    FILE *file = fopen(path, "rb");
+
+    if (file == NULL) {
+        return NULL;
+    }
+
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file);
+        return NULL;
+    }
+
+    long file_size = ftell(file);
+
+    rewind(file);
+
+    if (file_size < 0) {
+        fclose(file);
+        return NULL;
+    }
+
+    char *buffer = malloc((size_t)file_size + 1);
+
+    if (buffer == NULL) {
+        fclose(file);
+        return NULL;
+    }
+
+    size_t bytes_read = fread(buffer, 1, (size_t)file_size, file);
+
+    fclose(file);
+
+    if (bytes_read != (size_t)file_size) {
+        free(buffer);
+        return NULL;
+    }
+
+    buffer[bytes_read] = '\0';
+
+    return buffer;
+}
+
+static bool get_uint32(const cJSON *item, uint32_t *output) {
+
+    if (!cJSON_IsNumber(item)) {
+        return false;
+    }
+
+    double value = item->valuedouble;
+
+    if (value <= 0 || value > UINT32_MAX || floor(value) != value) {
+        return false;
+    }
+
+    *output = (uint32_t)value;
+
+    return true;
+}
+
+bool config_load(Config *config, const char *path) {
+
+    if (config == NULL) {
+        return false;
+    }
+    config_set_defaults(config);
+
+    char *json_string = read_file(path);
+
+    if (json_string == NULL) {
+        return false;
+    }
+
+    cJSON *root = cJSON_Parse(json_string);
+
+    free(json_string);
+
+    if (root == NULL) {
+        return false;
+    }
+
+    if (!cJSON_IsObject(root)) {
+        cJSON_Delete(root);
+        return false;
+    }
+        
+    
+    // CPU settings
+    cJSON *cpu = cJSON_GetObjectItemCaseSensitive(root, "cpu");
+
+    if (cJSON_IsObject(cpu)) {
+        cJSON *frequency = cJSON_GetObjectItemCaseSensitive(cpu, "cpu_frequency");
+        cJSON *timer = cJSON_GetObjectItemCaseSensitive(cpu, "timer_frequency");
+
+        get_uint32(frequency, &config->cpu.cpu_frequency);
+        get_uint32(timer, &config->cpu.timer_frequency);
+    }
+
+    // Display settings
+    cJSON *display = cJSON_GetObjectItemCaseSensitive(root, "display");
+
+    if (cJSON_IsObject(display)) {
+        cJSON *scale = cJSON_GetObjectItemCaseSensitive(display, "display_scale");
+
+        get_uint32(scale, &config->display.display_scale);
+    }
+
+    // CHIP-8 settings
+    cJSON *chip8 = cJSON_GetObjectItemCaseSensitive(root, "chip8");
+
+    if (cJSON_IsObject(chip8)) {
+
+        cJSON *shift = cJSON_GetObjectItemCaseSensitive(chip8, "shift_uses_vy");
+        cJSON *load_store = cJSON_GetObjectItemCaseSensitive(chip8, "load_store_increments_i");
+        cJSON *jump = cJSON_GetObjectItemCaseSensitive(chip8, "jump_uses_vx");
+
+        if (cJSON_IsBool(shift)) {
+            config->chip8.shift_uses_vy = cJSON_IsTrue(shift);
+        }
+
+        if (cJSON_IsBool(load_store)) {
+            config->chip8.load_store_increments_i = cJSON_IsTrue(load_store);
+        }
+
+        if (cJSON_IsBool(jump)) {
+            config->chip8.jump_uses_vx = cJSON_IsTrue(jump);
+        }
+    }
+
+    cJSON_Delete(root);
+
+    return true;
+}
+

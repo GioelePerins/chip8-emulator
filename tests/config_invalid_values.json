@@ -1,0 +1,14 @@
+{
+    "cpu": {
+        "cpu_frequency": -100,
+        "timer_frequency": 0
+    },
+    "display": {
+        "display_scale": 2.5
+    },
+    "chip8": {
+        "shift_uses_vy": "true",
+        "load_store_increments_i": 1,
+        "jump_uses_vx": true
+    }
+}

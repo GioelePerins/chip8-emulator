@@ -11,7 +11,7 @@ typedef struct {
     SDL_Texture *texture;
 } Display;
 
-bool display_init(Display *display);
+bool display_init(Display *display, uint32_t scale);
 void display_update(Display *display, const uint8_t *pixels);
 void display_close(Display *display);
 bool display_poll_events(void);

@@ -1,0 +1,8 @@
+{
+    "cpu": {
+        "cpu_frequency": 900
+    },
+    "chip8": {
+        "shift_uses_vy": true
+    }
+}

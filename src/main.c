@@ -8,9 +8,9 @@
 #include "chip8.h"
 #include "display.h"
 #include "input.h"
+#include "config.h"
 
-#define CPU_FREQUENCY 600
-#define TIMER_FREQUENCY 60
+#define CONFIG_PATH "../config.json"
 
 int main(int argc, char *argv[]) {
 
@@ -20,6 +20,12 @@ int main(int argc, char *argv[]) {
     }
 
     srand((unsigned int)time(NULL));
+
+    Config config;
+
+    if (!config_load(&config, CONFIG_PATH)) {
+        fprintf(stderr, "Warning: unable to load configuration. Using defaults.\n");
+    }
 
     // Initialize CHIP-8
     Chip8 chip8;
@@ -41,7 +47,7 @@ int main(int argc, char *argv[]) {
     // Initialize display
     Display display;
 
-    if (!display_init(&display)) {
+    if (!display_init(&display, config.display.display_scale)) {
         fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
@@ -61,18 +67,18 @@ int main(int argc, char *argv[]) {
         Uint64 current_time = SDL_GetPerformanceCounter();
 
         // Update CHIP-8 timers at 60 Hz
-        while ((double)(current_time - previous_timer_time) / frequency >= 1.0 / TIMER_FREQUENCY) {
+        while ((double)(current_time - previous_timer_time) / frequency >= 1.0 / config.cpu.timer_frequency) {
             chip8_update_timers(&chip8);
-            previous_timer_time += frequency / TIMER_FREQUENCY;
+            previous_timer_time += frequency / config.cpu.timer_frequency;
         }
 
         // Execute CPU instructions at 600 Hz
         if (!chip8.waiting_for_key && !chip8.halted) {
 
-            while ((double)(current_time - previous_cpu_time) / frequency >= 1.0 / CPU_FREQUENCY) {
+            while ((double)(current_time - previous_cpu_time) / frequency >= 1.0 / config.cpu.cpu_frequency) {
 
                 chip8_cycle(&chip8);
-                previous_cpu_time += frequency / CPU_FREQUENCY;
+                previous_cpu_time += frequency / config.cpu.cpu_frequency;
 
                 if (chip8.halted || chip8.waiting_for_key) {
                     break;

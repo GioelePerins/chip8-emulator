@@ -2,9 +2,8 @@
 
 #define CHIP8_WIDTH 64
 #define CHIP8_HEIGHT 32
-#define SCALE 10
 
-bool display_init(Display *display) {
+bool display_init(Display *display, uint32_t scale) {
 
     display->window = NULL;
     display->renderer = NULL;
@@ -20,8 +19,8 @@ bool display_init(Display *display) {
         "CHIP-8 Emulator",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        CHIP8_WIDTH * SCALE,
-        CHIP8_HEIGHT * SCALE,
+        CHIP8_WIDTH * scale,
+        CHIP8_HEIGHT * scale,
         0
     );
 
@@ -128,14 +127,3 @@ void display_close(Display *display) {
     // SDL_Quit();
 }
 
-/*bool display_poll_events(void) {
-    SDL_Event event;
-
-    while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_QUIT) {
-            return false;
-        }
-    }
-
-    return true;
-}*/
