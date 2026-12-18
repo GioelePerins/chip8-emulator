@@ -23,6 +23,8 @@ typedef struct {
     bool load_store_increments_i;
     bool jump_uses_vx;
 
+    bool trace_instructions;
+
     
     bool halted;
 

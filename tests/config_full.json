@@ -1,7 +1,8 @@
 {
     "cpu": {
         "cpu_frequency": 800,
-        "timer_frequency": 60
+        "timer_frequency": 60,
+        "max_catchup_cycles": 20
     },
     "display": {
         "display_scale": 15

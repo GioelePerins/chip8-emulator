@@ -1,7 +1,8 @@
 {
     "cpu": {
         "cpu_frequency": 600,
-        "timer_frequency": 60
+        "timer_frequency": 60,
+        "max_catchup_cycles": 10
     },
     "display": {
         "display_scale": 10
@@ -10,5 +11,8 @@
         "shift_uses_vy": false,
         "load_store_increments_i": false,
         "jump_uses_vx": false
+    },
+    "debug": {
+        "trace_instructions": true
     }
 }

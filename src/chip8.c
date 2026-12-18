@@ -3,7 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+
+#include "disassembler.h"
 #include "chip8.h"
+
 
 static const uint8_t BASE_SPRITE = 0x050;
 static const uint8_t chip8_font[80] = {
@@ -73,7 +76,7 @@ void chip8_init(Chip8 *chip8) {
     chip8->waiting_for_key = false;
     chip8->waiting_register = 0x0;
     chip8->display_changed = true;
-
+    chip8->trace_instructions = false;
 
 }
 
@@ -403,6 +406,9 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
 
     }
 
+    printf("DXYN executed | display_changed = %d\n",
+       chip8->display_changed);
+
     // chip8->display_changed = true;
 
     
@@ -413,6 +419,8 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
 
 
 void chip8_op_Ex9e(Chip8 *chip8, uint8_t x) {
+    // printf("EX9E: V%X=%X | keys[%X]=%d\n",
+    //    x, chip8->V[x], chip8->V[x], chip8->keys[chip8->V[x]]);
     uint8_t key = chip8->V[x];
 
     if (key > 0x0F) {
@@ -437,6 +445,8 @@ void chip8_op_ExA1(Chip8 *chip8, uint8_t x) {
 }
 
 void chip8_op_Fx0A(Chip8 *chip8, uint8_t x) {
+     printf("FX0A: waiting for key, register V%X\n", x);
+
     chip8->waiting_for_key = true;
     chip8->waiting_register = x;
 }
@@ -445,6 +455,12 @@ void chip8_key_press(Chip8 *chip8, uint8_t key) {
     if (key > 0x0F) {
         return;
     }
+
+    printf("KEY PRESS: %X | waiting: %d | register: %X\n",
+           key, chip8->waiting_for_key, chip8->waiting_register);
+    
+    printf("KEY PRESS: %X | keys[%X]: %d\n",
+       key, key, chip8->keys[key]);
 
     chip8->keys[key] = 1;
     // printf("chip8_key_press: key=%d, keys[%d]=%d\n",
@@ -752,6 +768,18 @@ void chip8_cycle(Chip8 *chip8) {
     }
 
     uint16_t opcode = chip8_fetch(chip8);
+    // printf("PC: %03X | OPCODE: %04X\n", chip8->PC - 2, opcode);
+
+    if (chip8->trace_instructions) { 
+        char instruction[64];
+
+        if (chip8_disassemble(opcode, instruction, sizeof(instruction))) {
+            printf("PC: %03X | OPCODE: %04X | %s\n",
+                chip8->PC - 2,
+                opcode,
+                instruction);
+        }
+    }
 
     if (!chip8_decode(chip8, opcode)) {
         chip8->halted = true;

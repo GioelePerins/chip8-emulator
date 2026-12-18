@@ -13,6 +13,8 @@ typedef struct {
 
     /** Frequency at which the delay and sound timers are updated (Hz). */
     uint32_t timer_frequency;
+
+    uint32_t max_catchup_cycles;
 } CpuConfig;
 
 /**
@@ -40,12 +42,22 @@ typedef struct {
 } Chip8Config;
 
 /**
+ * @brief Debug configuration.
+ */
+typedef struct {
+    /** If true, prints every executed CHIP-8 instruction. */
+    bool trace_instructions;
+} DebugConfig;
+
+
+/**
  * @brief Complete emulator configuration.
  */
 typedef struct {
     CpuConfig cpu;
     DisplayConfig display;
     Chip8Config chip8;
+    DebugConfig debug;
 } Config;
 
 /**

@@ -12,6 +12,7 @@ void test_partial_config(void) {
     // CPU
     assert(config.cpu.cpu_frequency == 900);
     assert(config.cpu.timer_frequency == 60);
+    assert(config.cpu.max_catchup_cycles == 10);
 
     // Display
     assert(config.display.display_scale == 10);
@@ -31,6 +32,7 @@ void test_invalid_values(void) {
     // Invalid numeric values must retain defaults
     assert(config.cpu.cpu_frequency == 600);
     assert(config.cpu.timer_frequency == 60);
+    assert(config.cpu.max_catchup_cycles == 10);
     assert(config.display.display_scale == 10);
 
     // Invalid boolean values must retain defaults
@@ -50,6 +52,7 @@ void test_missing_file(void) {
     // Configuration must retain default values
     assert(config.cpu.cpu_frequency == 600);
     assert(config.cpu.timer_frequency == 60);
+    assert(config.cpu.max_catchup_cycles == 10);
     assert(config.display.display_scale == 10);
 
     assert(config.chip8.shift_uses_vy == false);
@@ -66,6 +69,7 @@ void test_malformed_json(void) {
     // Configuration must retain default values
     assert(config.cpu.cpu_frequency == 600);
     assert(config.cpu.timer_frequency == 60);
+    assert(config.cpu.max_catchup_cycles == 10);
     assert(config.display.display_scale == 10);
 }
 
@@ -77,6 +81,7 @@ int main(void) {
 
     assert(config.cpu.cpu_frequency == 800);
     assert(config.cpu.timer_frequency == 60);
+    assert(config.cpu.max_catchup_cycles == 20);
 
     assert(config.display.display_scale == 15);
 

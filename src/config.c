@@ -7,6 +7,7 @@
 #include "config.h"
 #include "../external/cJSON/cJSON.h"
 
+
 void config_set_defaults(Config *config) {
 
     if (config == NULL) {
@@ -16,6 +17,7 @@ void config_set_defaults(Config *config) {
     // CPU settings
     config->cpu.cpu_frequency = 600;
     config->cpu.timer_frequency = 60;
+    config->cpu.max_catchup_cycles = 10;
 
     // Display settings
     config->display.display_scale = 10;
@@ -25,15 +27,19 @@ void config_set_defaults(Config *config) {
     config->chip8.load_store_increments_i = false;
     config->chip8.jump_uses_vx = false;
 
+    config->debug.trace_instructions = false;
+
 }
 
 static char *read_file(const char *path) {
+
 
     FILE *file = fopen(path, "rb");
 
     if (file == NULL) {
         return NULL;
     }
+
 
     if (fseek(file, 0, SEEK_END) != 0) {
         fclose(file);
@@ -90,6 +96,7 @@ static bool get_uint32(const cJSON *item, uint32_t *output) {
 bool config_load(Config *config, const char *path) {
 
     if (config == NULL) {
+
         return false;
     }
     config_set_defaults(config);
@@ -118,17 +125,23 @@ bool config_load(Config *config, const char *path) {
     cJSON *cpu = cJSON_GetObjectItemCaseSensitive(root, "cpu");
 
     if (cJSON_IsObject(cpu)) {
+        
         cJSON *frequency = cJSON_GetObjectItemCaseSensitive(cpu, "cpu_frequency");
         cJSON *timer = cJSON_GetObjectItemCaseSensitive(cpu, "timer_frequency");
 
         get_uint32(frequency, &config->cpu.cpu_frequency);
         get_uint32(timer, &config->cpu.timer_frequency);
+
+        cJSON *max_catchup = cJSON_GetObjectItemCaseSensitive(cpu, "max_catchup_cycles");
+        get_uint32(max_catchup, &config->cpu.max_catchup_cycles);
     }
 
     // Display settings
     cJSON *display = cJSON_GetObjectItemCaseSensitive(root, "display");
 
     if (cJSON_IsObject(display)) {
+        
+
         cJSON *scale = cJSON_GetObjectItemCaseSensitive(display, "display_scale");
 
         get_uint32(scale, &config->display.display_scale);
@@ -138,6 +151,7 @@ bool config_load(Config *config, const char *path) {
     cJSON *chip8 = cJSON_GetObjectItemCaseSensitive(root, "chip8");
 
     if (cJSON_IsObject(chip8)) {
+        
 
         cJSON *shift = cJSON_GetObjectItemCaseSensitive(chip8, "shift_uses_vy");
         cJSON *load_store = cJSON_GetObjectItemCaseSensitive(chip8, "load_store_increments_i");
@@ -154,6 +168,19 @@ bool config_load(Config *config, const char *path) {
         if (cJSON_IsBool(jump)) {
             config->chip8.jump_uses_vx = cJSON_IsTrue(jump);
         }
+    }
+
+    cJSON *debug = cJSON_GetObjectItemCaseSensitive(root, "debug");
+
+    if (cJSON_IsObject(debug)) {
+        
+        
+        cJSON *trace = cJSON_GetObjectItemCaseSensitive(debug, "trace_instructions");
+
+        if (cJSON_IsBool(trace)) {
+            config->debug.trace_instructions = cJSON_IsTrue(trace);
+        }
+
     }
 
     cJSON_Delete(root);
