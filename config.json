@@ -1,8 +1,8 @@
 {
     "cpu": {
-        "cpu_frequency": 600,
+        "cpu_frequency": 480,
         "timer_frequency": 60,
-        "max_catchup_cycles": 10
+        "max_catchup_cycles": 100
     },
     "display": {
         "display_scale": 10
@@ -13,6 +13,6 @@
         "jump_uses_vx": false
     },
     "debug": {
-        "trace_instructions": true
+        "trace_instructions": false
     }
 }

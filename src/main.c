@@ -62,31 +62,40 @@ int main(int argc, char *argv[]) {
 
     // Initialize timing
     Uint64 frequency = SDL_GetPerformanceFrequency();
-
-    Uint64 previous_cpu_time = SDL_GetPerformanceCounter();
-    Uint64 previous_timer_time = previous_cpu_time;
+    Uint64 previous_time = SDL_GetPerformanceCounter();
 
     bool running = true;
+
     double cpu_accumulator = 0.0;
+    double timer_accumulator = 0.0;
+    double render_accumulator = 0.0;
+
     double cpu_interval = 1.0 / config.cpu.cpu_frequency;
+    double timer_interval = 1.0 / config.cpu.timer_frequency;
+    double render_interval = 1.0 / 60.0;
 
     // Main loop
     while (running && input_update(&chip8)) {
 
         Uint64 current_time = SDL_GetPerformanceCounter();
 
-        double elapsed = (double)(current_time - previous_cpu_time) / frequency;
+        double elapsed = (double)(current_time - previous_time) / frequency;
+        previous_time = current_time;
 
-        previous_cpu_time = current_time;
         cpu_accumulator += elapsed;
+        timer_accumulator += elapsed;
+        render_accumulator += elapsed;
 
-        // Update CHIP-8 timers at 60 Hz
-        while ((double)(current_time - previous_timer_time) / frequency >= 1.0 / config.cpu.timer_frequency) {
+
+        // Update timers
+        while (timer_accumulator >= timer_interval) {
+
             chip8_update_timers(&chip8);
-            previous_timer_time += frequency / config.cpu.timer_frequency;
+            timer_accumulator -= timer_interval;
         }
 
-        // Execute CPU instructions at 600 Hz
+
+        // Execute CPU instructions
         if (!chip8.waiting_for_key && !chip8.halted) {
 
             uint32_t cycles = 0;
@@ -95,6 +104,7 @@ int main(int argc, char *argv[]) {
                 cycles < config.cpu.max_catchup_cycles) {
 
                 chip8_cycle(&chip8);
+
                 cpu_accumulator -= cpu_interval;
                 cycles++;
 
@@ -104,11 +114,11 @@ int main(int argc, char *argv[]) {
             }
 
         } else {
-            // Avoid accumulating CPU cycles while waiting for input
+
+            // Do not accumulate CPU cycles while waiting for input
             cpu_accumulator = 0.0;
-            previous_cpu_time = current_time;
-            previous_cpu_time = current_time;
         }
+
 
         // Stop if an invalid opcode was encountered
         if (chip8.halted) {
@@ -116,17 +126,19 @@ int main(int argc, char *argv[]) {
             running = false;
         }
 
-        // Update display only when the framebuffer changes
-        if (chip8.display_changed) {
-            printf("DISPLAY UPDATE\n");
+
+        // Render at 60 Hz
+        if (render_accumulator >= render_interval) {
 
             display_update(&display, chip8.display);
-            chip8.display_changed = false;
-        }
 
+            chip8.display_changed = false;
+
+            render_accumulator = 0.0;
+        }
+        
         SDL_Delay(1);
     }
-
     // Cleanup
     display_close(&display);
     SDL_Quit();

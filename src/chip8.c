@@ -358,6 +358,8 @@ void chip8_op_00E0(Chip8 *chip8) {
     
     memset(chip8->display, 0, sizeof(chip8->display));
     chip8->display_changed = true;
+
+    // printf("CLS | PC: %03X\n", chip8->PC - 2);
 }
 
 void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
@@ -406,11 +408,26 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
 
     }
 
-    printf("DXYN executed | display_changed = %d\n",
-       chip8->display_changed);
+    // printf("DXYN executed | display_changed = %d\n",
+    //    chip8->display_changed);
 
     // chip8->display_changed = true;
 
+    // printf("DXYN | PC: %03X | V0: %d | V1: %d | VF: %d\n",
+    //    chip8->PC - 2,
+    //    chip8->V[0],
+    //    chip8->V[1],
+    //    chip8->V[15]);
+
+    // int pixel_count = 0;
+
+    // for (int i = 0; i < 64 * 32; i++) {
+    //     if (chip8->display[i]) {
+    //         pixel_count++;
+    //     }
+    // }
+
+    // printf("PC: %03X | Pixels: %d\n", chip8->PC - 2, pixel_count);
     
 }
 
@@ -445,7 +462,7 @@ void chip8_op_ExA1(Chip8 *chip8, uint8_t x) {
 }
 
 void chip8_op_Fx0A(Chip8 *chip8, uint8_t x) {
-     printf("FX0A: waiting for key, register V%X\n", x);
+    //  printf("FX0A: waiting for key, register V%X\n", x);
 
     chip8->waiting_for_key = true;
     chip8->waiting_register = x;
@@ -456,11 +473,11 @@ void chip8_key_press(Chip8 *chip8, uint8_t key) {
         return;
     }
 
-    printf("KEY PRESS: %X | waiting: %d | register: %X\n",
-           key, chip8->waiting_for_key, chip8->waiting_register);
+    // printf("KEY PRESS: %X | waiting: %d | register: %X\n",
+    //        key, chip8->waiting_for_key, chip8->waiting_register);
     
-    printf("KEY PRESS: %X | keys[%X]: %d\n",
-       key, key, chip8->keys[key]);
+    // printf("KEY PRESS: %X | keys[%X]: %d\n",
+    //    key, key, chip8->keys[key]);
 
     chip8->keys[key] = 1;
     // printf("chip8_key_press: key=%d, keys[%d]=%d\n",

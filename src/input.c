@@ -31,7 +31,7 @@ bool input_update(Chip8 *chip8) {
 
     while (SDL_PollEvent(&event)) {
 
-        printf("Evento ricevuto: %d\n", event.type);
+        // printf("Evento ricevuto: %d\n", event.type);
 
         switch (event.type) {
             case SDL_KEYDOWN: {
