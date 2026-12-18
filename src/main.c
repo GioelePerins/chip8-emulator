@@ -31,6 +31,10 @@ int main(int argc, char *argv[]) {
     Chip8 chip8;
     chip8_init(&chip8);
 
+    chip8.shift_uses_vy = config.chip8.shift_uses_vy;
+    chip8.load_store_increments_i = config.chip8.load_store_increments_i;
+    chip8.jump_uses_vx = config.chip8.jump_uses_vx;
+
     if (chip8_load_rom(&chip8, argv[1]) != 0) {
         fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
         return 1;

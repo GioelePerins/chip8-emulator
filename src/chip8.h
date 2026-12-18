@@ -19,6 +19,10 @@ typedef struct {
     uint8_t waiting_register;
     bool display_changed;
 
+    bool shift_uses_vy;
+    bool load_store_increments_i;
+    bool jump_uses_vx;
+
     
     bool halted;
 
@@ -182,8 +186,9 @@ void chip8_op_8xy5(Chip8 *chip8, uint8_t x, uint8_t y);
  * @brief shift vX one bit to the right, set vF to the bit shifted out, even if X=F!
  * @param chip8 Pointer to the CHIP-8 machine state.
  * @param x Index of the vX register.
+ * @param y Index of the vY register.
  */
-void chip8_op_8xy6(Chip8 *chip8, uint8_t x);
+void chip8_op_8xy6(Chip8 *chip8, uint8_t x, uint8_t y);
 
 /**
  * @brief set vX to the result of subtracting vX from vY, vF is set to 0 if an underflow happened, to 1 if not, even if X=F!
@@ -199,8 +204,9 @@ void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y);
  * 
  * @param chip8 Pointer to the CHIP-8 machine state.
  * @param x Index of the vX register.
+ * @param y Index of the vY register.
  */
-void chip8_op_8xyE(Chip8 *chip8, uint8_t x);
+void chip8_op_8xyE(Chip8 *chip8, uint8_t x, uint8_t);
 
 /**
  * @brief set vx to a random value masked (bitwise AND) with NN

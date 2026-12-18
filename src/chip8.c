@@ -185,7 +185,9 @@ void chip8_op_9xy0(Chip8 *chip8, uint8_t x, uint8_t y) {
 }
 
 void chip8_op_Bnnn(Chip8 *chip8, uint16_t nnn) {
-    chip8->PC = chip8->V[0] + nnn;
+
+    uint8_t x = chip8->jump_uses_vx ? (nnn & 0xF00) >> 8 : 0;
+    chip8->PC = chip8->V[x] + nnn;
 }
 
 
@@ -241,13 +243,14 @@ void chip8_op_8xy5(Chip8 *chip8, uint8_t x, uint8_t y) {
     
 }
 
-void chip8_op_8xy6(Chip8 *chip8, uint8_t x) {
-    uint8_t last_digit = chip8->V[x] & 0x1;
-    uint8_t result = chip8->V[x] >> 1;
+void chip8_op_8xy6(Chip8 *chip8, uint8_t x, uint8_t y) {
+    uint8_t source = chip8->shift_uses_vy ? chip8->V[y] : chip8->V[x];
+
+    uint8_t last_digit = source & 0x01;
+    uint8_t result = source >> 1;
 
     chip8->V[x] = result;
     chip8->V[15] = last_digit;
-
 }
 
 void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y) {
@@ -260,9 +263,11 @@ void chip8_op_8xy7(Chip8 *chip8, uint8_t x, uint8_t y) {
     
 }
 
-void chip8_op_8xyE(Chip8 *chip8, uint8_t x) {
-    uint8_t last_digit = (chip8->V[x] & 0x80) >> 7;
-    uint8_t result = chip8->V[x] << 1;
+void chip8_op_8xyE(Chip8 *chip8, uint8_t x, uint8_t y) {
+    uint8_t source = chip8->shift_uses_vy ? chip8->V[y] : chip8->V[x];
+
+    uint8_t last_digit = (source & 0x80) >> 7;
+    uint8_t result = source << 1;
 
     chip8->V[x] = result;
     chip8->V[15] = last_digit;
@@ -308,7 +313,7 @@ void chip8_op_Fx33(Chip8 *chip8, uint8_t x) {
 }
 
 void chip8_op_Fx55(Chip8 *chip8, uint8_t x) {
-    if ((size_t)chip8->I + x + 1 >= sizeof(chip8->RAM)) {
+    if ((size_t)chip8->I + x + 1 > sizeof(chip8->RAM)) {
         chip8->halted = true;
         return;
     }
@@ -318,11 +323,15 @@ void chip8_op_Fx55(Chip8 *chip8, uint8_t x) {
      
     }
 
+    if (chip8->load_store_increments_i) {
+        chip8->I += x + 1;
+    }
+
 
 }
 
 void chip8_op_Fx65(Chip8 *chip8, uint8_t x) {
-    if ((size_t)chip8->I + x + 1 >= sizeof(chip8->RAM) || x > 15) {
+    if ((size_t)chip8->I + x + 1 > sizeof(chip8->RAM) || x > 15) {
         chip8->halted = true;
         return;
     }
@@ -330,6 +339,10 @@ void chip8_op_Fx65(Chip8 *chip8, uint8_t x) {
     for (uint8_t i = 0; i < x + 1; i++) {
         chip8->V[i] = chip8->RAM[chip8->I + i];
      
+    }
+
+    if (chip8->load_store_increments_i) {
+        chip8->I += x + 1;
     }
 
 
@@ -596,7 +609,7 @@ bool chip8_decode(Chip8 *chip8, uint16_t opcode) {
                 return true;
             
             case 0x6:
-                chip8_op_8xy6(chip8, x);
+                chip8_op_8xy6(chip8, x, y);
                 return true;
             
             case 0x7:
@@ -604,7 +617,7 @@ bool chip8_decode(Chip8 *chip8, uint16_t opcode) {
                 return true;
 
             case 0xE:
-                chip8_op_8xyE(chip8, x);
+                chip8_op_8xyE(chip8, x, y);
                 return true;
                 
 
