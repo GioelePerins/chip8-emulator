@@ -516,6 +516,47 @@ void test_cycle_stops_when_halted(void) {
     printf("Test cycle stops when halted: OK\n");
 }
 
+/**
+ * @brief Tests sprite wrapping at the right screen edge.
+ */
+void test_Dxyn_wrap_right_edge(void) {
+    Chip8 chip8;
+    chip8_init(&chip8);
+
+    chip8.I = 0x300;
+    chip8.V[0] = 63;
+    chip8.V[1] = 10;
+
+    chip8.RAM[0x300] = 0xC0; // 11000000
+
+    chip8_op_Dxyn(&chip8, 0, 1, 1);
+
+    assert(chip8.display[10 * 64 + 63] == 1);
+    assert(chip8.display[10 * 64 + 0] == 1);
+    assert(chip8.halted == false);
+}
+
+/**
+ * @brief Tests sprite wrapping at the bottom screen edge.
+ */
+void test_Dxyn_wrap_bottom_edge(void) {
+    Chip8 chip8;
+    chip8_init(&chip8);
+
+    chip8.I = 0x300;
+    chip8.V[0] = 10;
+    chip8.V[1] = 31;
+
+    chip8.RAM[0x300] = 0x80; // 10000000
+    chip8.RAM[0x301] = 0x80; // 10000000
+
+    chip8_op_Dxyn(&chip8, 0, 1, 2);
+
+    assert(chip8.display[31 * 64 + 10] == 1);
+    assert(chip8.display[0 * 64 + 10] == 1);
+    assert(chip8.halted == false);
+}
+
 int main(void) {
 
     srand(time(NULL));

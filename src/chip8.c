@@ -214,16 +214,21 @@ void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y) {
 void chip8_op_8xy1(Chip8 *chip8, uint8_t x, uint8_t y) {
     uint8_t result = chip8->V[x] | chip8->V[y];
     chip8->V[x] = result;
+    chip8->V[0xF] = 0;
 }
 
 void chip8_op_8xy2(Chip8 *chip8, uint8_t x, uint8_t y) {
     uint8_t result = chip8->V[x] & chip8->V[y];
     chip8->V[x] = result;
+    chip8->V[0xF] = 0;
+
 }
 
 void chip8_op_8xy3(Chip8 *chip8, uint8_t x, uint8_t y) {
     uint8_t result = chip8->V[x] ^ chip8->V[y];
     chip8->V[x] = result;
+    chip8->V[0xF] = 0;
+
 }
 
 void chip8_op_8xy4(Chip8 *chip8, uint8_t x, uint8_t y) {
@@ -364,7 +369,7 @@ void chip8_op_00E0(Chip8 *chip8) {
 
 void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
     
-    if ((size_t)chip8->I + n >= sizeof(chip8->RAM)) {
+    if ((size_t)chip8->I + n > sizeof(chip8->RAM)) {
         chip8->halted = true;
         return;
     }
@@ -372,8 +377,8 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
     uint8_t sprite;
     uint8_t mask; 
     uint8_t on;
-    uint8_t x_screen = chip8->V[x];
-    uint8_t y_screen = chip8->V[y];
+    uint8_t x_screen = chip8->V[x] % 64;
+    uint8_t y_screen = chip8->V[y] % 32;
     
     int index;
 
@@ -388,7 +393,17 @@ void chip8_op_Dxyn(Chip8 *chip8, uint8_t x, uint8_t y, uint8_t n) {
 
         for (int j = 0; j < 8; mask = mask >> 1, j++) {
             on = (sprite & mask) != 0;
-            index = ((x_screen + j) % 64) + (((y_screen + i) % 32 ) * 64);
+
+            int x_pixel = x_screen + j;
+            int y_pixel = y_screen + i;
+
+            if (chip8->sprite_wrapping) {
+                index = (x_pixel % 64) + ((y_pixel % 32 ) * 64);
+            } else if (x_pixel < 0 || x_pixel > 63 || y_pixel < 0 || y_pixel > 31) {
+                continue;
+            } else {
+                index = x_pixel + y_pixel * 64;
+            }
 
 
             if ( chip8->display[index] == 1 && on == 1) {
@@ -464,6 +479,7 @@ void chip8_op_ExA1(Chip8 *chip8, uint8_t x) {
 void chip8_op_Fx0A(Chip8 *chip8, uint8_t x) {
     //  printf("FX0A: waiting for key, register V%X\n", x);
 
+    chip8->waiting_for_key_release = false;
     chip8->waiting_for_key = true;
     chip8->waiting_register = x;
 }
@@ -489,6 +505,11 @@ void chip8_key_press(Chip8 *chip8, uint8_t key) {
 
     chip8->V[chip8->waiting_register] = key;
     chip8->waiting_for_key = false;
+
+    if (chip8->fx0a_wait_for_release) {
+        chip8->pressed_key = key;
+        chip8->waiting_for_key_release = true;
+    }
 }
 
 void chip8_key_release(Chip8 *chip8, uint8_t key) {
@@ -497,6 +518,10 @@ void chip8_key_release(Chip8 *chip8, uint8_t key) {
     }
 
     chip8->keys[key] = 0;
+
+    if (chip8->waiting_for_key_release && key == chip8->pressed_key) {
+        chip8->waiting_for_key_release = false;
+    }
 }
 
 
@@ -780,7 +805,7 @@ bool chip8_decode(Chip8 *chip8, uint16_t opcode) {
 
 
 void chip8_cycle(Chip8 *chip8) {
-    if (chip8->halted || chip8->waiting_for_key) {
+    if (chip8->halted || chip8->waiting_for_key || chip8->waiting_for_key_release) {
         return;
     }
 

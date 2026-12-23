@@ -39,6 +39,10 @@ typedef struct {
 
     /** If true, BNNN jumps to NNN + VX instead of NNN + V0. */
     bool jump_uses_vx;
+
+    bool sprite_wrapping;
+
+    bool fx0a_wait_for_release;
 } Chip8Config;
 
 /**

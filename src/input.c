@@ -46,7 +46,6 @@ bool input_update(Chip8 *chip8) {
 
                 chip8_key_press(chip8, key);
                 // printf("Valore keys[1] dopo key_press: %d\n", chip8->keys[1]);
-                return true;
 
                 break;
             }
@@ -59,7 +58,6 @@ bool input_update(Chip8 *chip8) {
                 }
 
                 chip8_key_release(chip8, key);
-                return true;
                 break;
             }
 

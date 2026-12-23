@@ -8,11 +8,14 @@
         "display_scale": 10
     },
     "chip8": {
-        "shift_uses_vy": false,
-        "load_store_increments_i": false,
-        "jump_uses_vx": false
+        "shift_uses_vy": true,
+        "load_store_increments_i": true,
+        "jump_uses_vx": false,
+        "sprite_wrapping": false,
+        "fx0a_wait_for_release": true
     },
     "debug": {
         "trace_instructions": false
     }
 }
+

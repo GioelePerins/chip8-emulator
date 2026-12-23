@@ -26,8 +26,11 @@ void config_set_defaults(Config *config) {
     config->chip8.shift_uses_vy = false;
     config->chip8.load_store_increments_i = false;
     config->chip8.jump_uses_vx = false;
+    config->chip8.sprite_wrapping = false;
 
     config->debug.trace_instructions = false;
+    config->chip8.fx0a_wait_for_release = true;
+
 
 }
 
@@ -156,6 +159,8 @@ bool config_load(Config *config, const char *path) {
         cJSON *shift = cJSON_GetObjectItemCaseSensitive(chip8, "shift_uses_vy");
         cJSON *load_store = cJSON_GetObjectItemCaseSensitive(chip8, "load_store_increments_i");
         cJSON *jump = cJSON_GetObjectItemCaseSensitive(chip8, "jump_uses_vx");
+        cJSON *wrapping = cJSON_GetObjectItemCaseSensitive(chip8, "sprite_wrapping");
+        cJSON *release = cJSON_GetObjectItemCaseSensitive(chip8, "fx0a_wait_for_release");
 
         if (cJSON_IsBool(shift)) {
             config->chip8.shift_uses_vy = cJSON_IsTrue(shift);
@@ -167,6 +172,14 @@ bool config_load(Config *config, const char *path) {
 
         if (cJSON_IsBool(jump)) {
             config->chip8.jump_uses_vx = cJSON_IsTrue(jump);
+        }
+
+        if (cJSON_IsBool(wrapping)) {
+            config->chip8.sprite_wrapping = cJSON_IsTrue(wrapping);
+        }
+
+        if (cJSON_IsBool(release)) {
+            config->chip8.fx0a_wait_for_release = cJSON_IsTrue(release);
         }
     }
 

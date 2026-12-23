@@ -9,8 +9,10 @@
 #include "display.h"
 #include "input.h"
 #include "config.h"
+#include "audio.h"
 
 #define CONFIG_PATH "config.json"
+// ROM: https://github.com/Timendus/chip8-test-suite/tree/main
 
 int main(int argc, char *argv[]) {
 
@@ -35,6 +37,8 @@ int main(int argc, char *argv[]) {
     chip8.load_store_increments_i = config.chip8.load_store_increments_i;
     chip8.jump_uses_vx = config.chip8.jump_uses_vx;
     chip8.trace_instructions = config.debug.trace_instructions;
+    chip8.sprite_wrapping = config.chip8.sprite_wrapping;
+    chip8.fx0a_wait_for_release = config.chip8.fx0a_wait_for_release;
 
     if (chip8_load_rom(&chip8, argv[1]) != 0) {
         fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
@@ -44,7 +48,7 @@ int main(int argc, char *argv[]) {
     // Initialize SDL
     SDL_SetMainReady();
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
         return 1;
     }
@@ -54,6 +58,14 @@ int main(int argc, char *argv[]) {
 
     if (!display_init(&display, config.display.display_scale)) {
         fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    // Initialize audio
+    if (!audio_init()) {
+        fprintf(stderr, "Audio initialization failed: %s\n", SDL_GetError());
+        display_close(&display);
         SDL_Quit();
         return 1;
     }
@@ -73,6 +85,8 @@ int main(int argc, char *argv[]) {
     double cpu_interval = 1.0 / config.cpu.cpu_frequency;
     double timer_interval = 1.0 / config.cpu.timer_frequency;
     double render_interval = 1.0 / 60.0;
+
+    bool audio_playing = false;
 
     // Main loop
     while (running && input_update(&chip8)) {
@@ -94,9 +108,18 @@ int main(int argc, char *argv[]) {
             timer_accumulator -= timer_interval;
         }
 
+        if (chip8_is_sound_active(&chip8) && !audio_playing) {
+            audio_start();
+            audio_playing = true;
+        }
+        else if (!chip8_is_sound_active(&chip8) && audio_playing) {
+            audio_stop();
+            audio_playing = false;
+        }
+
 
         // Execute CPU instructions
-        if (!chip8.waiting_for_key && !chip8.halted) {
+        if (!chip8.waiting_for_key && !chip8.waiting_for_key_release && !chip8.halted) {
 
             uint32_t cycles = 0;
 
@@ -108,7 +131,7 @@ int main(int argc, char *argv[]) {
                 cpu_accumulator -= cpu_interval;
                 cycles++;
 
-                if (chip8.halted || chip8.waiting_for_key) {
+                if (chip8.halted || chip8.waiting_for_key || chip8.waiting_for_key_release) {
                     break;
                 }
             }
@@ -136,10 +159,12 @@ int main(int argc, char *argv[]) {
 
             render_accumulator = 0.0;
         }
-        
+
         SDL_Delay(1);
     }
     // Cleanup
+    audio_stop();
+    audio_close();
     display_close(&display);
     SDL_Quit();
 

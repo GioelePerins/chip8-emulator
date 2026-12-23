@@ -15,15 +15,21 @@ typedef struct {
     uint8_t delay_timer;
     uint8_t sound_timer;
     uint8_t keys[16];
-    bool waiting_for_key;
     uint8_t waiting_register;
     bool display_changed;
 
     bool shift_uses_vy;
     bool load_store_increments_i;
     bool jump_uses_vx;
+    bool sprite_wrapping;
 
     bool trace_instructions;
+    bool fx0a_wait_for_release;
+    bool waiting_for_key_release;
+    bool waiting_for_key;
+    uint8_t pressed_key;
+
+
 
     
     bool halted;
@@ -140,7 +146,7 @@ void chip8_op_7xnn(Chip8 *chip8, uint8_t x, uint8_t nn);
 void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y);
 
 /**
- * @brief set vX to the value of vY
+ * @brief set vX to the result of bitwise vX OR vY
  * 
  * @param chip8 Pointer to the CHIP-8 machine state.
  * @param x Index of the destination register.
@@ -149,7 +155,7 @@ void chip8_op_8xy0(Chip8 *chip8, uint8_t x, uint8_t y);
 void chip8_op_8xy1(Chip8 *chip8, uint8_t x, uint8_t y);
 
 /**
- * @brief set vX to the result of bitwise vX OR vY
+ * @brief set vX to the result of bitwise vX AND vY
  * 
  * @param chip8 Pointer to the CHIP-8 machine state.
  * @param x Index of the vX register.
@@ -158,7 +164,7 @@ void chip8_op_8xy1(Chip8 *chip8, uint8_t x, uint8_t y);
 void chip8_op_8xy2(Chip8 *chip8, uint8_t x, uint8_t y);
 
 /**
- * @brief set vX to the result of bitwise vX AND vY
+ * @brief set vX to the result of bitwise vX XOR vY
  * 
  * @param chip8 Pointer to the CHIP-8 machine state.
  * @param x Index of the vX register.
