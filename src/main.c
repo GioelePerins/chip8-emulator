@@ -10,6 +10,7 @@
 #include "input.h"
 #include "config.h"
 #include "audio.h"
+#include "rom.h"
 
 #define CONFIG_PATH "config.json"
 // ROM: https://github.com/Timendus/chip8-test-suite/tree/main
@@ -40,10 +41,24 @@ int main(int argc, char *argv[]) {
     chip8.sprite_wrapping = config.chip8.sprite_wrapping;
     chip8.fx0a_wait_for_release = config.chip8.fx0a_wait_for_release;
 
-    if (chip8_load_rom(&chip8, argv[1]) != 0) {
+
+    uint8_t *rom_data = NULL;
+    size_t rom_size = 0;
+    
+    if (!rom_load_file(argv[1], &rom_data, &rom_size)) {
         fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
         return 1;
     }
+
+    if (!chip8_load_program(&chip8, rom_data, rom_size)) {
+        fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
+        free(rom_data);
+
+        return 1;
+    }
+
+    free(rom_data);
+
 
     // Initialize SDL
     SDL_SetMainReady();

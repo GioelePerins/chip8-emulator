@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 typedef struct {
     uint8_t RAM[4096];
@@ -40,7 +41,7 @@ typedef struct {
 void chip8_init(Chip8 *chip8);
 
 // ROM loading
-int chip8_load_rom(Chip8 *chip8, const char *filename);
+bool chip8_load_program(Chip8 *chip8, const uint8_t *data, size_t size);
 
 // fetch instruction
 uint16_t chip8_fetch(Chip8 *chip8);
