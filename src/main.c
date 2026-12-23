@@ -45,8 +45,16 @@ int main(int argc, char *argv[]) {
     uint8_t *rom_data = NULL;
     size_t rom_size = 0;
     
-    if (!rom_load_file(argv[1], &rom_data, &rom_size)) {
-        fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
+    RomLoadResult load_result = rom_load_file(argv[1], &rom_data, &rom_size);
+
+    if (load_result != ROM_LOAD_OK) {
+        fprintf(stderr,
+            "\n\033[1;31m[ ROM LOADER ERROR ]\033[0m\n"
+            "\033[1;37mFile: %s\033[0m\n"
+            "\033[1;37mReason: %s\033[0m\n\n",
+            argv[1],
+            rom_load_error_string(load_result)
+        );
         return 1;
     }
 
