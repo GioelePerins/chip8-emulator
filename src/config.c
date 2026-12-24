@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -8,13 +9,16 @@
 #include "config.h"
 #include "../external/cJSON/cJSON.h"
 
-
+/**
+ * @brief Initializes the configuration with default values.
+ *
+ * @param config Pointer to the configuration structure.
+ */
 void config_set_defaults(Config *config) {
 
     if (config == NULL) {
         return;
     }
-
 
     // CPU settings
     config->cpu.cpu_frequency = 600;
@@ -41,15 +45,19 @@ void config_set_defaults(Config *config) {
     config->chip8.fx0a_wait_for_release = true;
 }
 
+/**
+ * @brief Reads an entire file into a null-terminated buffer.
+ *
+ * @param path Path to the file.
+ * @return Pointer to the allocated buffer, or NULL on failure.
+ */
 static char *read_file(const char *path) {
-
 
     FILE *file = fopen(path, "rb");
 
     if (file == NULL) {
         return NULL;
     }
-
 
     if (fseek(file, 0, SEEK_END) != 0) {
         fclose(file);
@@ -86,6 +94,15 @@ static char *read_file(const char *path) {
     return buffer;
 }
 
+/**
+ * @brief Extracts a positive integer from a JSON number.
+ *
+ * Values must be integral and within the uint32_t range.
+ *
+ * @param item JSON item to validate.
+ * @param output Destination for the converted value.
+ * @return true if the value is valid, false otherwise.
+ */
 static bool get_uint32(const cJSON *item, uint32_t *output) {
 
     if (!cJSON_IsNumber(item)) {
@@ -103,6 +120,16 @@ static bool get_uint32(const cJSON *item, uint32_t *output) {
     return true;
 }
 
+/**
+ * @brief Parses a hexadecimal RGB color from a JSON string.
+ *
+ * The expected format is #RRGGBB.
+ *
+ * @param object JSON object containing the color property.
+ * @param name Name of the JSON property.
+ * @param color Destination color structure.
+ * @return true if the color is valid, false otherwise.
+ */
 static bool get_color(const cJSON *object, const char *name, Color *color) {
 
     if (object == NULL || name == NULL || color == NULL) {
@@ -142,12 +169,22 @@ static bool get_color(const cJSON *object, const char *name, Color *color) {
     return true;
 }
 
+/**
+ * @brief Loads emulator settings from a JSON configuration file.
+ *
+ * Default values are applied before parsing. Missing or invalid
+ * individual settings retain their default values.
+ *
+ * @param config Destination configuration structure.
+ * @param path Path to the JSON configuration file.
+ * @return true if the file was successfully parsed, false otherwise.
+ */
 bool config_load(Config *config, const char *path) {
 
     if (config == NULL) {
-
         return false;
     }
+
     config_set_defaults(config);
 
     char *json_string = read_file(path);
@@ -168,13 +205,12 @@ bool config_load(Config *config, const char *path) {
         cJSON_Delete(root);
         return false;
     }
-        
-    
+
     // CPU settings
     cJSON *cpu = cJSON_GetObjectItemCaseSensitive(root, "cpu");
 
     if (cJSON_IsObject(cpu)) {
-        
+
         cJSON *frequency = cJSON_GetObjectItemCaseSensitive(cpu, "cpu_frequency");
         cJSON *timer = cJSON_GetObjectItemCaseSensitive(cpu, "timer_frequency");
 
@@ -189,23 +225,21 @@ bool config_load(Config *config, const char *path) {
     cJSON *display = cJSON_GetObjectItemCaseSensitive(root, "display");
 
     if (cJSON_IsObject(display)) {
-        
 
         cJSON *scale = cJSON_GetObjectItemCaseSensitive(display, "display_scale");
 
         get_uint32(scale, &config->display.display_scale);
         get_color(display, "background_color",
-          &config->display.background_color);
+                  &config->display.background_color);
 
         get_color(display, "foreground_color",
-                &config->display.foreground_color);
+                  &config->display.foreground_color);
     }
 
     // CHIP-8 settings
     cJSON *chip8 = cJSON_GetObjectItemCaseSensitive(root, "chip8");
 
     if (cJSON_IsObject(chip8)) {
-        
 
         cJSON *shift = cJSON_GetObjectItemCaseSensitive(chip8, "shift_uses_vy");
         cJSON *load_store = cJSON_GetObjectItemCaseSensitive(chip8, "load_store_increments_i");
@@ -234,21 +268,19 @@ bool config_load(Config *config, const char *path) {
         }
     }
 
+    // Debug settings
     cJSON *debug = cJSON_GetObjectItemCaseSensitive(root, "debug");
 
     if (cJSON_IsObject(debug)) {
-        
-        
+
         cJSON *trace = cJSON_GetObjectItemCaseSensitive(debug, "trace_instructions");
 
         if (cJSON_IsBool(trace)) {
             config->debug.trace_instructions = cJSON_IsTrue(trace);
         }
-
     }
 
     cJSON_Delete(root);
 
     return true;
 }
-

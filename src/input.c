@@ -1,5 +1,19 @@
+
 #include "input.h"
 
+/**
+ * @brief Maps an SDL keyboard key to a CHIP-8 keypad key.
+ *
+ * Uses the following keyboard layout:
+ *
+ * 1 2 3 4  ->  1 2 3 C
+ * Q W E R  ->  4 5 6 D
+ * A S D F  ->  7 8 9 E
+ * Z X C V  ->  A 0 B F
+ *
+ * @param key SDL keyboard key code.
+ * @return CHIP-8 key index (0x0-0xF), or 0xFF if unmapped.
+ */
 uint8_t input_map_key(SDL_Keycode key) {
     switch (key) {
         case SDLK_1: return 0x1;
@@ -26,6 +40,16 @@ uint8_t input_map_key(SDL_Keycode key) {
     }
 }
 
+/**
+ * @brief Processes pending SDL events and updates the CHIP-8 keypad state.
+ *
+ * Handles key presses, key releases, and application quit events.
+ * Repeated key-down events and unmapped keys are ignored.
+ *
+ * @param chip8 Pointer to the CHIP-8 emulator state.
+ * @return true if the application should continue running,
+ *         false if the pointer is NULL or a quit event was received.
+ */
 bool input_update(Chip8 *chip8) {
 
     if (!chip8) {
@@ -36,22 +60,15 @@ bool input_update(Chip8 *chip8) {
 
     while (SDL_PollEvent(&event)) {
 
-        // printf("Evento ricevuto: %d\n", event.type);
-
         switch (event.type) {
             case SDL_KEYDOWN: {
                 int key = input_map_key(event.key.keysym.sym);
-
-
-    //             printf("Tasto ricevuto: %d, mappato: %d\n", event.key.keysym.sym, key);
 
                 if (key == 0xFF || event.key.repeat != 0) {
                     continue;
                 }
 
                 chip8_key_press(chip8, key);
-                // printf("Valore keys[1] dopo key_press: %d\n", chip8->keys[1]);
-
                 break;
             }
 

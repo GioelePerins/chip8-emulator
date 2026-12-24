@@ -1,3 +1,4 @@
+
 #define SDL_MAIN_HANDLED
 
 #include <stdio.h>
@@ -16,9 +17,18 @@
 
 
 #define CONFIG_PATH "config.json"
-// ROM: https://github.com/Timendus/chip8-test-suite/tree/main
 
-void log_error(const char *format, ...) {
+// ROM test suite: https://github.com/Timendus/chip8-test-suite/tree/main
+
+/**
+ * @brief Prints a formatted error message to stderr.
+ *
+ * Uses ANSI escape sequences to highlight the error label.
+ *
+ * @param format Format string.
+ * @param ... Additional arguments for the format string.
+ */
+static void log_error(const char *format, ...) {
     va_list list;
     va_start(list, format);
 
@@ -32,18 +42,19 @@ void log_error(const char *format, ...) {
 
 int main(int argc, char *argv[]) {
 
+    // Check command-line arguments.
     if (argc != 2) {
-        // fprintf(stderr, "Usage: %s <ROM_PATH>\n", argv[0]);
         log_error("Usage: %s <ROM_PATH>", argv[0]);
-
         return 1;
     }
 
+    // Initialize the random number generator.
     srand((unsigned int)time(NULL));
 
 
     int exit_code = 1;
 
+    // Track initialized resources to ensure safe cleanup.
     bool sdl_initialized = false;
     bool display_initialized = false;
     bool audio_initialized = false;
@@ -51,13 +62,15 @@ int main(int argc, char *argv[]) {
     Display display = {0};
 
 
+    // Load configuration, falling back to default values if loading fails.
     Config config;
 
     if (!config_load(&config, CONFIG_PATH)) {
         fprintf(stderr, "Warning: unable to load configuration. Using defaults.\n");
     }
 
-    // Initialize CHIP-8
+
+    // Initialize CHIP-8 and apply configuration settings.
     Chip8 chip8;
     chip8_init(&chip8);
 
@@ -69,51 +82,39 @@ int main(int argc, char *argv[]) {
     chip8.fx0a_wait_for_release = config.chip8.fx0a_wait_for_release;
 
 
+    // Load ROM data from the specified file.
     uint8_t *rom_data = NULL;
     size_t rom_size = 0;
-    
+
     RomLoadResult load_result = rom_load_file(argv[1], &rom_data, &rom_size);
 
     if (load_result != ROM_LOAD_OK) {
-        // fprintf(stderr,
-        //     "\n\033[1;31m[ ROM LOADER ERROR ]\033[0m\n"
-        //     "\033[1;37mFile: %s\033[0m\n"
-        //     "\033[1;37mReason: %s\033[0m\n\n",
-        //     argv[1],
-        //     rom_load_error_string(load_result)
-        // );
         log_error("Unable to load ROM '%s': %s",
             argv[1],
             rom_load_error_string(load_result)
         );
-        exit_code = 1;
         goto cleanup;
     }
 
+    // Load the ROM into CHIP-8 memory.
     if (!chip8_load_program(&chip8, rom_data, rom_size)) {
-        // fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
         log_error("Unable to load ROM '%s'", argv[1]);
-
-        exit_code = 1;
-
         goto cleanup;
     }
 
 
-    // Initialize SDL
+    // Initialize SDL.
     SDL_SetMainReady();
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO) != 0) {
-        // fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
         log_error("SDL initialization failed: %s", SDL_GetError());
-        exit_code = 1;
         goto cleanup;
     }
 
     sdl_initialized = true;
 
-    // Initialize display
 
+    // Initialize display using configured colors and scale.
     SDL_Color background_color = {
         config.display.background_color.r,
         config.display.background_color.g,
@@ -129,27 +130,23 @@ int main(int argc, char *argv[]) {
     };
 
     if (!display_init(&display, config.display.display_scale, background_color, foreground_color)) {
-        // fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
         log_error("Display initialization failed: %s", SDL_GetError());
-        exit_code = 1;
         goto cleanup;
     }
 
     display_initialized = true;
 
-    // Initialize audio
+
+    // Initialize audio output.
     if (!audio_init()) {
-        // fprintf(stderr, "Audio initialization failed: %s\n", SDL_GetError());
         log_error("Audio initialization failed: %s", SDL_GetError());
-        exit_code = 1;
         goto cleanup;
     }
 
     audio_initialized = true;
 
 
-
-    // Initialize timing
+    // Initialize the high-resolution performance counter.
     Uint64 frequency = SDL_GetPerformanceFrequency();
     Uint64 previous_time = SDL_GetPerformanceCounter();
 
@@ -160,6 +157,7 @@ int main(int argc, char *argv[]) {
 
     bool running = true;
 
+    // Accumulators used to schedule CPU cycles, timers, and rendering.
     double cpu_accumulator = 0.0;
     double timer_accumulator = 0.0;
     double render_accumulator = 0.0;
@@ -170,14 +168,17 @@ int main(int argc, char *argv[]) {
 
     bool audio_playing = false;
 
-    // Main loop
+
+    // Main emulation loop.
     while (running && input_update(&chip8)) {
 
         Uint64 current_time = SDL_GetPerformanceCounter();
 
+        // Calculate elapsed time since the previous iteration.
         double elapsed = (double)(current_time - previous_time) / frequency;
         previous_time = current_time;
 
+        // Limit elapsed time to avoid excessive catch-up after long pauses.
         if (elapsed > 0.1) {
             elapsed = 0.1;
         }
@@ -187,13 +188,14 @@ int main(int argc, char *argv[]) {
         render_accumulator += elapsed;
 
 
-        // Update timers
+        // Update CHIP-8 timers at the configured frequency.
         while (timer_accumulator >= timer_interval) {
-
             chip8_update_timers(&chip8);
             timer_accumulator -= timer_interval;
         }
 
+
+        // Synchronize audio playback with the CHIP-8 sound timer.
         if (chip8_is_sound_active(&chip8) && !audio_playing) {
             audio_start();
             audio_playing = true;
@@ -204,11 +206,12 @@ int main(int argc, char *argv[]) {
         }
 
 
-        // Execute CPU instructions
+        // Execute CPU instructions at the configured frequency.
         if (!chip8.waiting_for_key && !chip8.waiting_for_key_release && !chip8.halted) {
 
             uint32_t cycles = 0;
 
+            // Limit the number of catch-up cycles per iteration.
             while (cpu_accumulator >= cpu_interval &&
                 cycles < config.cpu.max_catchup_cycles) {
 
@@ -217,6 +220,7 @@ int main(int argc, char *argv[]) {
                 cpu_accumulator -= cpu_interval;
                 cycles++;
 
+                // Stop executing instructions when the CPU enters a waiting or halted state.
                 if (chip8.halted || chip8.waiting_for_key || chip8.waiting_for_key_release) {
                     break;
                 }
@@ -224,49 +228,55 @@ int main(int argc, char *argv[]) {
 
         } else {
 
-            // Do not accumulate CPU cycles while waiting for input
+            // Do not accumulate CPU cycles while waiting for input.
             cpu_accumulator = 0.0;
         }
 
 
-        // Stop if an invalid opcode was encountered
+        // Stop emulation if an invalid opcode was encountered.
         if (chip8.halted) {
-            // fprintf(stderr, "Emulator halted due to an invalid opcode.\n");
             log_error("Emulator halted due to an invalid opcode.");
             running = false;
         }
 
 
-        // Render at 60 Hz
+        // Render the display at 60 Hz.
         if (render_accumulator >= render_interval) {
 
             display_update(&display, chip8.display);
 
             chip8.display_changed = false;
 
+            // Discard accumulated rendering time to avoid unnecessary catch-up frames.
             render_accumulator = 0.0;
         }
 
         SDL_Delay(1);
     }
-   
 
+
+    // Set the final exit code according to the emulator state.
     exit_code = chip8.halted ? 1 : 0;
+
 
 cleanup:
 
+    // Release ROM memory.
     free(rom_data);
     rom_data = NULL;
 
+    // Release audio resources.
     if (audio_initialized) {
         audio_stop();
         audio_close();
     }
 
+    // Release display resources.
     if (display_initialized) {
         display_close(&display);
     }
 
+    // Shut down SDL.
     if (sdl_initialized) {
         SDL_Quit();
     }

@@ -1,3 +1,4 @@
+
 #ifndef CONFIG_H
 #define CONFIG_H
 
@@ -14,13 +15,17 @@ typedef struct {
     /** Frequency at which the delay and sound timers are updated (Hz). */
     uint32_t timer_frequency;
 
+    /** Maximum number of CPU cycles processed in a single update. */
     uint32_t max_catchup_cycles;
 } CpuConfig;
 
+/**
+ * @brief RGB color representation.
+ */
 typedef struct {
-    uint8_t r;
-    uint8_t g;
-    uint8_t b;
+    uint8_t r; /**< Red component (0-255). */
+    uint8_t g; /**< Green component (0-255). */
+    uint8_t b; /**< Blue component (0-255). */
 } Color;
 
 /**
@@ -30,9 +35,11 @@ typedef struct {
     /** Window scaling factor relative to the original 64x32 resolution. */
     uint32_t display_scale;
 
+    /** Background color of the display. */
     Color background_color;
-    Color foreground_color;
 
+    /** Color used for illuminated pixels. */
+    Color foreground_color;
 } DisplayConfig;
 
 /**
@@ -50,8 +57,10 @@ typedef struct {
     /** If true, BNNN jumps to NNN + VX instead of NNN + V0. */
     bool jump_uses_vx;
 
+    /** If true, sprites wrap around display boundaries instead of being clipped. */
     bool sprite_wrapping;
 
+    /** If true, FX0A waits for the pressed key to be released. */
     bool fx0a_wait_for_release;
 } Chip8Config;
 
@@ -62,7 +71,6 @@ typedef struct {
     /** If true, prints every executed CHIP-8 instruction. */
     bool trace_instructions;
 } DebugConfig;
-
 
 /**
  * @brief Complete emulator configuration.
@@ -76,6 +84,7 @@ typedef struct {
 
 /**
  * @brief Initializes the configuration with default values.
+ *
  * @param config Pointer to the configuration structure.
  */
 void config_set_defaults(Config *config);
@@ -83,7 +92,7 @@ void config_set_defaults(Config *config);
 /**
  * @brief Loads emulator settings from a JSON configuration file.
  *
- * Missing settings retain their default values.
+ * Missing or invalid settings retain their default values.
  *
  * @param config Pointer to the configuration structure.
  * @param path Path to the JSON configuration file.

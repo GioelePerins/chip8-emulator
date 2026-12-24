@@ -20,3 +20,9 @@ bin/
 
 # ROM files
 roms/
+
+# ROM and temporary test files
+*.ch8
+
+# Temporary files
+tempCodeRunnerFile.py

@@ -1,3 +1,4 @@
+
 #include <limits.h>
 
 #include "display.h"
@@ -5,12 +6,20 @@
 #define CHIP8_WIDTH 64
 #define CHIP8_HEIGHT 32
 
-void display_close(Display *display);
-
-
+/**
+ * @brief Initializes the SDL display.
+ *
+ * Creates the window, renderer, and streaming texture.
+ *
+ * @param display Pointer to the display structure.
+ * @param scale Window scaling factor.
+ * @param background_color Color used for inactive pixels.
+ * @param foreground_color Color used for active pixels.
+ * @return true if initialization succeeds, false otherwise.
+ */
 bool display_init(Display *display, uint32_t scale, SDL_Color background_color, SDL_Color foreground_color) {
 
-    if (!display || scale == 0 || scale > (uint32_t)INT_MAX / CHIP8_HEIGHT  || scale > (uint32_t)INT_MAX / CHIP8_WIDTH) {
+    if (!display || scale == 0 || scale > (uint32_t)INT_MAX / CHIP8_HEIGHT || scale > (uint32_t)INT_MAX / CHIP8_WIDTH) {
         return false;
     }
 
@@ -32,7 +41,6 @@ bool display_init(Display *display, uint32_t scale, SDL_Color background_color, 
     );
 
     if (!display->window) {
-        // SDL_Quit();
         return false;
     }
 
@@ -44,12 +52,7 @@ bool display_init(Display *display, uint32_t scale, SDL_Color background_color, 
     );
 
     if (!display->renderer) {
-        // SDL_DestroyWindow(display->window);
-        // display->window = NULL;
-
         display_close(display);
-
-        // SDL_Quit();
         return false;
     }
 
@@ -63,22 +66,22 @@ bool display_init(Display *display, uint32_t scale, SDL_Color background_color, 
     );
 
     if (!display->texture) {
-        // SDL_DestroyRenderer(display->renderer);
-        // SDL_DestroyWindow(display->window);
-
-        // display->renderer = NULL;
-        // display->window = NULL;
         display_close(display);
-
-
-        // SDL_Quit();
         return false;
     }
 
     return true;
 }
 
-
+/**
+ * @brief Updates the display using the CHIP-8 framebuffer.
+ *
+ * Converts the monochrome framebuffer into colored pixels,
+ * updates the SDL texture, and presents the resulting frame.
+ *
+ * @param display Pointer to the initialized display structure.
+ * @param pixels Pointer to the 64x32 CHIP-8 framebuffer.
+ */
 void display_update(Display *display, const uint8_t *pixels) {
 
     if (display == NULL || pixels == NULL ||
@@ -128,8 +131,18 @@ void display_update(Display *display, const uint8_t *pixels) {
     SDL_RenderPresent(display->renderer);
 }
 
-
+/**
+ * @brief Releases all SDL resources owned by the display.
+ *
+ * Destroys the texture, renderer, and window, if initialized.
+ *
+ * @param display Pointer to the display structure.
+ */
 void display_close(Display *display) {
+
+    if (display == NULL) {
+        return;
+    }
 
     if (display->texture) {
         SDL_DestroyTexture(display->texture);
@@ -145,7 +158,4 @@ void display_close(Display *display) {
         SDL_DestroyWindow(display->window);
         display->window = NULL;
     }
-
-    // SDL_Quit();
 }
-

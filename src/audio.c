@@ -1,3 +1,4 @@
+
 #include "audio.h"
 
 #include <SDL2/SDL.h>
@@ -10,8 +11,22 @@
 static SDL_AudioDeviceID audio_device = 0;
 static uint32_t audio_phase = 0;
 
+/**
+ * @brief Generates audio samples for the SDL audio device.
+ *
+ * @param userdata User-defined callback data.
+ * @param stream Output audio buffer.
+ * @param length Buffer size in bytes.
+ */
 static void audio_callback(void *userdata, Uint8 *stream, int length);
 
+/**
+ * @brief Initializes the SDL audio device.
+ *
+ * Configures a mono audio stream using signed 16-bit samples.
+ *
+ * @return true if initialization succeeds, false otherwise.
+ */
 bool audio_init(void) {
 
     if (audio_device != 0) {
@@ -36,23 +51,42 @@ bool audio_init(void) {
     return true;
 }
 
+/**
+ * @brief Generates a square wave for the audio device.
+ *
+ * Produces a 440 Hz tone using the configured sample rate
+ * and amplitude.
+ *
+ * @param userdata User-defined callback data.
+ * @param stream Output audio buffer.
+ * @param length Buffer size in bytes.
+ */
 static void audio_callback(void *userdata, Uint8 *stream, int length) {
     (void)userdata;
+
     int16_t *samples = (int16_t *)stream;
     int sample_count = length / sizeof(int16_t);
 
-    for(int i = 0; i < sample_count; i++) {
+    for (int i = 0; i < sample_count; i++) {
 
-        samples[i] = audio_phase < AUDIO_FREQUENCY / 2 ? AUDIO_AMPLITUDE : -AUDIO_AMPLITUDE;
+        samples[i] = audio_phase < AUDIO_FREQUENCY / 2
+            ? AUDIO_AMPLITUDE
+            : -AUDIO_AMPLITUDE;
 
         audio_phase += SOUND_FREQUENCY;
 
-        if (audio_phase >= AUDIO_FREQUENCY) audio_phase -= AUDIO_FREQUENCY;
-    
+        if (audio_phase >= AUDIO_FREQUENCY) {
+            audio_phase -= AUDIO_FREQUENCY;
+        }
     }
 }
 
-void audio_start() {
+/**
+ * @brief Starts audio playback.
+ *
+ * Unpauses the SDL audio device if initialized.
+ */
+void audio_start(void) {
     if (audio_device == 0) {
         return;
     }
@@ -60,7 +94,12 @@ void audio_start() {
     SDL_PauseAudioDevice(audio_device, 0);
 }
 
-void audio_stop() {
+/**
+ * @brief Pauses audio playback.
+ *
+ * Does nothing if the audio device is not initialized.
+ */
+void audio_stop(void) {
     if (audio_device == 0) {
         return;
     }
@@ -68,11 +107,12 @@ void audio_stop() {
     SDL_PauseAudioDevice(audio_device, 1);
 }
 
-void audio_close() {
+/**
+ * @brief Closes the audio device and releases its resources.
+ */
+void audio_close(void) {
     if (audio_device != 0) {
         SDL_CloseAudioDevice(audio_device);
         audio_device = 0;
     }
 }
-
-

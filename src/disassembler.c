@@ -1,12 +1,27 @@
+
 #include <stdio.h>
 #include "disassembler.h"
 
+/**
+ * @brief Converts a CHIP-8 opcode into a human-readable instruction.
+ *
+ * Decodes the opcode and writes its assembly representation into the
+ * provided buffer. Invalid or unsupported opcodes are identified
+ * with an INVALID prefix.
+ *
+ * @param opcode 16-bit CHIP-8 opcode.
+ * @param buffer Destination buffer for the disassembled instruction.
+ * @param buffer_size Size of the destination buffer.
+ * @return true if the opcode was successfully disassembled, false otherwise.
+ */
 bool chip8_disassemble(uint16_t opcode, char *buffer, size_t buffer_size) {
 
+    // Validate the output buffer.
     if (buffer == NULL || buffer_size == 0) {
         return false;
     }
 
+    // Extract opcode components.
     uint8_t type = (opcode & 0xF000) >> 12;
 
     uint8_t x = (opcode & 0x0F00) >> 8;
@@ -17,6 +32,7 @@ bool chip8_disassemble(uint16_t opcode, char *buffer, size_t buffer_size) {
 
     int written = -1;
 
+    // Decode the opcode according to its instruction type.
     switch (type) {
 
         case 0x0:
@@ -173,6 +189,7 @@ bool chip8_disassemble(uint16_t opcode, char *buffer, size_t buffer_size) {
             break;
     }
 
+    // Handle unsupported or invalid opcodes.
     if (written == -1) {
         int invalid_written = snprintf(buffer, buffer_size, "INVALID %04X", opcode);
 
@@ -183,10 +200,11 @@ bool chip8_disassemble(uint16_t opcode, char *buffer, size_t buffer_size) {
         return false;
     }
 
+    // Check whether the formatted instruction fits in the buffer.
     if ((size_t)written >= buffer_size) {
         buffer[0] = '\0';
         return false;
     }
 
     return true;
-    }
+}

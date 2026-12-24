@@ -5,10 +5,24 @@
 #include <stdint.h>
 #include "../src/display.h"
 
+SDL_Color background_color = {
+       0,
+        0,
+        0,
+        255
+    };
+
+SDL_Color foreground_color = {
+        0,
+        0,
+        0,
+        255
+};
+
 void test_display_init(void) {
     Display display;
 
-    assert(display_init(&display) == true);
+    assert(display_init(&display, 1, background_color, foreground_color) == true);
 
     assert(display.window != NULL);
     assert(display.renderer != NULL);
@@ -22,7 +36,7 @@ void test_display_init(void) {
 void test_display_update(void) {
     Display display;
 
-    assert(display_init(&display) == true);
+    assert(display_init(&display, 1, background_color, foreground_color) == true);
 
     uint8_t pixels[64 * 32] = {0};
 
@@ -42,7 +56,7 @@ void test_display_update(void) {
 void test_display_close(void) {
     Display display;
 
-    assert(display_init(&display) == true);
+    assert(display_init(&display, 1, background_color, foreground_color) == true);
 
     display_close(&display);
 
