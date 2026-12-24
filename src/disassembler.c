@@ -173,15 +173,20 @@ bool chip8_disassemble(uint16_t opcode, char *buffer, size_t buffer_size) {
             break;
     }
 
-    if (written < 0 || (size_t)written >= buffer_size) {
+    if (written == -1) {
+        int invalid_written = snprintf(buffer, buffer_size, "INVALID %04X", opcode);
+
+        if (invalid_written < 0 || (size_t)invalid_written >= buffer_size) {
+            buffer[0] = '\0';
+        }
+
+        return false;
+    }
+
+    if ((size_t)written >= buffer_size) {
         buffer[0] = '\0';
         return false;
     }
 
-    if (written == -1) {
-        snprintf(buffer, buffer_size, "INVALID %04X", opcode);
-        return false;
-    }
-
     return true;
-}
+    }

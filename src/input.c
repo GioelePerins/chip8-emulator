@@ -27,6 +27,11 @@ uint8_t input_map_key(SDL_Keycode key) {
 }
 
 bool input_update(Chip8 *chip8) {
+
+    if (!chip8) {
+        return false;
+    }
+
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {

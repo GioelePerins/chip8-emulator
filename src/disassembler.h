@@ -11,7 +11,7 @@
  * @param opcode CHIP-8 opcode to disassemble.
  * @param buffer Destination buffer.
  * @param buffer_size Size of the destination buffer.
- * @return true if the opcode was successfully disassembled, false otherwise.
+ * @return true if the instruction was successfully disassembled and written to the buffer, false otherwise.
  */
 bool chip8_disassemble(uint16_t opcode, char *buffer, size_t buffer_size);
 
