@@ -51,7 +51,6 @@ chip8-emulator/
 │   └── cJSON/
 ├── config.json
 ├── CMakeLists.txt
-├── LICENSE
 └── README.md
 ```
 
