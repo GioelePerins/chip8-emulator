@@ -1,18 +1,22 @@
+#include <limits.h>
+
 #include "display.h"
 
 #define CHIP8_WIDTH 64
 #define CHIP8_HEIGHT 32
 
+void display_close(Display *display);
+
+
 bool display_init(Display *display, uint32_t scale) {
+
+    if (!display || scale == 0 || scale > (uint32_t)INT_MAX / CHIP8_HEIGHT  || scale > (uint32_t)INT_MAX / CHIP8_WIDTH) {
+        return false;
+    }
 
     display->window = NULL;
     display->renderer = NULL;
     display->texture = NULL;
-
-    // Initialize SDL
-    // if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-    //     return false;
-    // }
 
     // Create window
     display->window = SDL_CreateWindow(
@@ -37,8 +41,10 @@ bool display_init(Display *display, uint32_t scale) {
     );
 
     if (!display->renderer) {
-        SDL_DestroyWindow(display->window);
-        display->window = NULL;
+        // SDL_DestroyWindow(display->window);
+        // display->window = NULL;
+
+        display_close(display);
 
         // SDL_Quit();
         return false;
@@ -54,11 +60,13 @@ bool display_init(Display *display, uint32_t scale) {
     );
 
     if (!display->texture) {
-        SDL_DestroyRenderer(display->renderer);
-        SDL_DestroyWindow(display->window);
+        // SDL_DestroyRenderer(display->renderer);
+        // SDL_DestroyWindow(display->window);
 
-        display->renderer = NULL;
-        display->window = NULL;
+        // display->renderer = NULL;
+        // display->window = NULL;
+        display_close(display);
+
 
         // SDL_Quit();
         return false;

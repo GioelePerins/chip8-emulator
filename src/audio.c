@@ -14,8 +14,11 @@ static void audio_callback(void *userdata, Uint8 *stream, int length);
 
 bool audio_init(void) {
 
+    if (audio_device != 0) {
+        return true;
+    }
+
     SDL_AudioSpec desired = {0};
-    SDL_AudioSpec obtained = {0};
 
     desired.freq = AUDIO_FREQUENCY;
     desired.format = AUDIO_S16SYS;
@@ -24,7 +27,7 @@ bool audio_init(void) {
     desired.callback = audio_callback;
     desired.userdata = NULL;
 
-    audio_device = SDL_OpenAudioDevice(NULL, 0, &desired, &obtained, 0);
+    audio_device = SDL_OpenAudioDevice(NULL, 0, &desired, NULL, 0);
 
     if (audio_device == 0) {
         return false;
