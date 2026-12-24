@@ -17,12 +17,22 @@ typedef struct {
     uint32_t max_catchup_cycles;
 } CpuConfig;
 
+typedef struct {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+} Color;
+
 /**
  * @brief Display configuration.
  */
 typedef struct {
     /** Window scaling factor relative to the original 64x32 resolution. */
     uint32_t display_scale;
+
+    Color background_color;
+    Color foreground_color;
+
 } DisplayConfig;
 
 /**

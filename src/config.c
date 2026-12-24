@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 #include <stdbool.h>
 
 #include "config.h"
@@ -14,6 +15,7 @@ void config_set_defaults(Config *config) {
         return;
     }
 
+
     // CPU settings
     config->cpu.cpu_frequency = 600;
     config->cpu.timer_frequency = 60;
@@ -21,6 +23,13 @@ void config_set_defaults(Config *config) {
 
     // Display settings
     config->display.display_scale = 10;
+    config->display.background_color.b = 0;
+    config->display.background_color.r = 0;
+    config->display.background_color.g = 0;
+
+    config->display.foreground_color.b = 0xFF;
+    config->display.foreground_color.r = 0xFF;
+    config->display.foreground_color.g = 0xFF;
 
     // CHIP-8 quirks
     config->chip8.shift_uses_vy = false;
@@ -30,8 +39,6 @@ void config_set_defaults(Config *config) {
 
     config->debug.trace_instructions = false;
     config->chip8.fx0a_wait_for_release = true;
-
-
 }
 
 static char *read_file(const char *path) {
@@ -96,6 +103,45 @@ static bool get_uint32(const cJSON *item, uint32_t *output) {
     return true;
 }
 
+static bool get_color(const cJSON *object, const char *name, Color *color) {
+
+    if (object == NULL || name == NULL || color == NULL) {
+        return false;
+    }
+
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
+
+    if (!cJSON_IsString(item) || item->valuestring == NULL) {
+        return false;
+    }
+
+    const char *value = item->valuestring;
+
+    if (strlen(value) != 7 || value[0] != '#') {
+        return false;
+    }
+
+    unsigned int r, g, b;
+
+    if (sscanf(value + 1, "%2x%2x%2x", &r, &g, &b) != 3) {
+        return false;
+    }
+
+    for (int i = 1; i < 7; i++) {
+        if (!((value[i] >= '0' && value[i] <= '9') ||
+              (value[i] >= 'A' && value[i] <= 'F') ||
+              (value[i] >= 'a' && value[i] <= 'f'))) {
+            return false;
+        }
+    }
+
+    color->r = (uint8_t)r;
+    color->g = (uint8_t)g;
+    color->b = (uint8_t)b;
+
+    return true;
+}
+
 bool config_load(Config *config, const char *path) {
 
     if (config == NULL) {
@@ -148,6 +194,11 @@ bool config_load(Config *config, const char *path) {
         cJSON *scale = cJSON_GetObjectItemCaseSensitive(display, "display_scale");
 
         get_uint32(scale, &config->display.display_scale);
+        get_color(display, "background_color",
+          &config->display.background_color);
+
+        get_color(display, "foreground_color",
+                &config->display.foreground_color);
     }
 
     // CHIP-8 settings

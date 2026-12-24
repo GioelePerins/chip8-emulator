@@ -5,7 +5,9 @@
         "max_catchup_cycles": 100
     },
     "display": {
-        "display_scale": 10
+        "display_scale": 10,
+        "background_color": "#101820",
+        "foreground_color": "#00FF88"
     },
     "chip8": {
         "shift_uses_vy": true,

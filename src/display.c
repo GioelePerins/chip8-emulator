@@ -8,7 +8,7 @@
 void display_close(Display *display);
 
 
-bool display_init(Display *display, uint32_t scale) {
+bool display_init(Display *display, uint32_t scale, SDL_Color background_color, SDL_Color foreground_color) {
 
     if (!display || scale == 0 || scale > (uint32_t)INT_MAX / CHIP8_HEIGHT  || scale > (uint32_t)INT_MAX / CHIP8_WIDTH) {
         return false;
@@ -17,6 +17,9 @@ bool display_init(Display *display, uint32_t scale) {
     display->window = NULL;
     display->renderer = NULL;
     display->texture = NULL;
+
+    display->background_color = background_color;
+    display->foreground_color = foreground_color;
 
     // Create window
     display->window = SDL_CreateWindow(
@@ -78,16 +81,20 @@ bool display_init(Display *display, uint32_t scale) {
 
 void display_update(Display *display, const uint8_t *pixels) {
 
-    uint32_t framebuffer[CHIP8_WIDTH * CHIP8_HEIGHT];
+    if (display == NULL || pixels == NULL ||
+        display->renderer == NULL || display->texture == NULL) {
+        return;
+    }
+
+    SDL_Color framebuffer[CHIP8_WIDTH * CHIP8_HEIGHT];
 
     // Convert CHIP-8 framebuffer to RGBA
     for (int i = 0; i < CHIP8_WIDTH * CHIP8_HEIGHT; i++) {
+        framebuffer[i] = pixels[i]
+            ? display->foreground_color
+            : display->background_color;
 
-        if (pixels[i]) {
-            framebuffer[i] = 0xFFFFFFFF;  // White
-        } else {
-            framebuffer[i] = 0xFF000000;  // Black
-        }
+        framebuffer[i].a = 255;
     }
 
     // Update texture
@@ -95,11 +102,18 @@ void display_update(Display *display, const uint8_t *pixels) {
         display->texture,
         NULL,
         framebuffer,
-        CHIP8_WIDTH * sizeof(uint32_t)
+        CHIP8_WIDTH * sizeof(SDL_Color)
     );
 
     // Clear renderer
-    SDL_SetRenderDrawColor(display->renderer, 0, 0, 0, 255);
+    SDL_SetRenderDrawColor(
+        display->renderer,
+        display->background_color.r,
+        display->background_color.g,
+        display->background_color.b,
+        255
+    );
+
     SDL_RenderClear(display->renderer);
 
     // Copy texture to renderer

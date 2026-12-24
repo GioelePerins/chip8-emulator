@@ -14,6 +14,7 @@
 #include "audio.h"
 #include "rom.h"
 
+
 #define CONFIG_PATH "config.json"
 // ROM: https://github.com/Timendus/chip8-test-suite/tree/main
 
@@ -33,7 +34,7 @@ int main(int argc, char *argv[]) {
 
     if (argc != 2) {
         // fprintf(stderr, "Usage: %s <ROM_PATH>\n", argv[0]);
-        log_error("Usage: %s <ROM_PATH>'", argv[0]);
+        log_error("Usage: %s <ROM_PATH>", argv[0]);
 
         return 1;
     }
@@ -112,7 +113,22 @@ int main(int argc, char *argv[]) {
     sdl_initialized = true;
 
     // Initialize display
-    if (!display_init(&display, config.display.display_scale)) {
+
+    SDL_Color background_color = {
+        config.display.background_color.r,
+        config.display.background_color.g,
+        config.display.background_color.b,
+        255
+    };
+
+    SDL_Color foreground_color = {
+        config.display.foreground_color.r,
+        config.display.foreground_color.g,
+        config.display.foreground_color.b,
+        255
+    };
+
+    if (!display_init(&display, config.display.display_scale, background_color, foreground_color)) {
         // fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
         log_error("Display initialization failed: %s", SDL_GetError());
         exit_code = 1;
@@ -137,6 +153,11 @@ int main(int argc, char *argv[]) {
     Uint64 frequency = SDL_GetPerformanceFrequency();
     Uint64 previous_time = SDL_GetPerformanceCounter();
 
+    if (frequency == 0) {
+        log_error("Unable to initialize performance counter.");
+        goto cleanup;
+    }
+
     bool running = true;
 
     double cpu_accumulator = 0.0;
@@ -156,6 +177,10 @@ int main(int argc, char *argv[]) {
 
         double elapsed = (double)(current_time - previous_time) / frequency;
         previous_time = current_time;
+
+        if (elapsed > 0.1) {
+            elapsed = 0.1;
+        }
 
         cpu_accumulator += elapsed;
         timer_accumulator += elapsed;
