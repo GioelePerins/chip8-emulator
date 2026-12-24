@@ -17,3 +17,6 @@ bin/
 # Temporary files
 *.tmp
 *.log
+
+# ROM files
+roms/
