@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <SDL2/SDL.h>
+#include <stdbool.h>
 
 #include "chip8.h"
 #include "display.h"
@@ -23,6 +24,16 @@ int main(int argc, char *argv[]) {
     }
 
     srand((unsigned int)time(NULL));
+
+
+    int exit_code = 1;
+
+    bool sdl_initialized = false;
+    bool display_initialized = false;
+    bool audio_initialized = false;
+
+    Display display = {0};
+
 
     Config config;
 
@@ -55,17 +66,16 @@ int main(int argc, char *argv[]) {
             argv[1],
             rom_load_error_string(load_result)
         );
-        return 1;
+        exit_code = 1;
+        goto cleanup;
     }
 
     if (!chip8_load_program(&chip8, rom_data, rom_size)) {
         fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
-        free(rom_data);
+        exit_code = 1;
 
-        return 1;
+        goto cleanup;
     }
-
-    free(rom_data);
 
 
     // Initialize SDL
@@ -73,25 +83,29 @@ int main(int argc, char *argv[]) {
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
-        return 1;
+        exit_code = 1;
+        goto cleanup;
     }
+
+    sdl_initialized = true;
 
     // Initialize display
-    Display display;
-
     if (!display_init(&display, config.display.display_scale)) {
         fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
-        SDL_Quit();
-        return 1;
+        exit_code = 1;
+        goto cleanup;
     }
+
+    display_initialized = true;
 
     // Initialize audio
     if (!audio_init()) {
         fprintf(stderr, "Audio initialization failed: %s\n", SDL_GetError());
-        display_close(&display);
-        SDL_Quit();
-        return 1;
+        exit_code = 1;
+        goto cleanup;
     }
+
+    audio_initialized = true;
 
 
 
@@ -185,11 +199,27 @@ int main(int argc, char *argv[]) {
 
         SDL_Delay(1);
     }
-    // Cleanup
-    audio_stop();
-    audio_close();
-    display_close(&display);
-    SDL_Quit();
+   
 
-    return chip8.halted ? 1 : 0;
+    exit_code = chip8.halted ? 1 : 0;
+
+cleanup:
+
+    free(rom_data);
+    rom_data = NULL;
+
+    if (audio_initialized) {
+        audio_stop();
+        audio_close();
+    }
+
+    if (display_initialized) {
+        display_close(&display);
+    }
+
+    if (sdl_initialized) {
+        SDL_Quit();
+    }
+
+    return exit_code;
 }
