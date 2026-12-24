@@ -5,6 +5,7 @@
 #include <time.h>
 #include <SDL2/SDL.h>
 #include <stdbool.h>
+#include <stdarg.h>
 
 #include "chip8.h"
 #include "display.h"
@@ -16,10 +17,24 @@
 #define CONFIG_PATH "config.json"
 // ROM: https://github.com/Timendus/chip8-test-suite/tree/main
 
+void log_error(const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+
+    fprintf(stderr, "\n\033[1;31m[ ERROR ]\033[0m\t");
+    vfprintf(stderr, format, list);
+    fprintf(stderr, "\n\n");
+
+    va_end(list);
+}
+
+
 int main(int argc, char *argv[]) {
 
     if (argc != 2) {
-        fprintf(stderr, "Usage: %s <ROM_PATH>\n", argv[0]);
+        // fprintf(stderr, "Usage: %s <ROM_PATH>\n", argv[0]);
+        log_error("Usage: %s <ROM_PATH>'", argv[0]);
+
         return 1;
     }
 
@@ -59,10 +74,14 @@ int main(int argc, char *argv[]) {
     RomLoadResult load_result = rom_load_file(argv[1], &rom_data, &rom_size);
 
     if (load_result != ROM_LOAD_OK) {
-        fprintf(stderr,
-            "\n\033[1;31m[ ROM LOADER ERROR ]\033[0m\n"
-            "\033[1;37mFile: %s\033[0m\n"
-            "\033[1;37mReason: %s\033[0m\n\n",
+        // fprintf(stderr,
+        //     "\n\033[1;31m[ ROM LOADER ERROR ]\033[0m\n"
+        //     "\033[1;37mFile: %s\033[0m\n"
+        //     "\033[1;37mReason: %s\033[0m\n\n",
+        //     argv[1],
+        //     rom_load_error_string(load_result)
+        // );
+        log_error("Unable to load ROM '%s': %s",
             argv[1],
             rom_load_error_string(load_result)
         );
@@ -71,7 +90,9 @@ int main(int argc, char *argv[]) {
     }
 
     if (!chip8_load_program(&chip8, rom_data, rom_size)) {
-        fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
+        // fprintf(stderr, "Error: unable to load ROM '%s'\n", argv[1]);
+        log_error("Unable to load ROM '%s'", argv[1]);
+
         exit_code = 1;
 
         goto cleanup;
@@ -82,7 +103,8 @@ int main(int argc, char *argv[]) {
     SDL_SetMainReady();
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO) != 0) {
-        fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
+        // fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
+        log_error("SDL initialization failed: %s", SDL_GetError());
         exit_code = 1;
         goto cleanup;
     }
@@ -91,7 +113,8 @@ int main(int argc, char *argv[]) {
 
     // Initialize display
     if (!display_init(&display, config.display.display_scale)) {
-        fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
+        // fprintf(stderr, "Display initialization failed: %s\n", SDL_GetError());
+        log_error("Display initialization failed: %s", SDL_GetError());
         exit_code = 1;
         goto cleanup;
     }
@@ -100,7 +123,8 @@ int main(int argc, char *argv[]) {
 
     // Initialize audio
     if (!audio_init()) {
-        fprintf(stderr, "Audio initialization failed: %s\n", SDL_GetError());
+        // fprintf(stderr, "Audio initialization failed: %s\n", SDL_GetError());
+        log_error("Audio initialization failed: %s", SDL_GetError());
         exit_code = 1;
         goto cleanup;
     }
@@ -182,7 +206,8 @@ int main(int argc, char *argv[]) {
 
         // Stop if an invalid opcode was encountered
         if (chip8.halted) {
-            fprintf(stderr, "Emulator halted due to an invalid opcode.\n");
+            // fprintf(stderr, "Emulator halted due to an invalid opcode.\n");
+            log_error("Emulator halted due to an invalid opcode.");
             running = false;
         }
 
